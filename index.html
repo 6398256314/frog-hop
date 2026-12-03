@@ -98,12 +98,20 @@ const hands = [0,1].map(i => {
     nail.position.set(x, r*0.75, -0.1); nail.scale.y = 0.4; mesh.add(nail);
   });
   const tan = new THREE.MeshLambertMaterial({color:0xe8b98a});
+  for (const x of [-0.047,0,0.047]) {
+    orb(0.023, x*0.85,0.004,-0.052, 1,0.9,1.2);              // toe joint, smooths toe into palm
+    orb(0.012, x*0.8,0.033,-0.03, 1,0.7,1);                  // knuckle
+  }
+  const thumbSide = i === 0 ? 1 : -1;
+  const thumb = orb;
+  thumb(0.026, thumbSide*0.07,-0.006,0.012, 0.9,0.8,1.5);
   const soft = (r,x,y,z,sx,sy,sz) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r,14,10), tan); m.position.set(x,y,z); m.scale.set(sx,sy,sz); mesh.add(m); };
   soft(0.042, 0,-0.028,0.015, 1.1,0.45,1.2);                         // sole pad
   for (const x of [-0.047,0,0.047]) soft(0.016, x,-0.022,-0.092, 1,0.5,1.2);  // toe beans
   for (let i=0;i<7;i++) orb(0.022, Math.cos(i*0.9)*0.037, Math.sin(i*0.9)*0.022, 0.12, 1,1,1);  // fluff
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012,10,8), new THREE.MeshBasicMaterial({color:0x0066ff}));
   dot.position.set(0,0,-0.17);
+  dot.visible = false;
   mesh.add(dot);
   scene.add(mesh);
   const h = {grip, mesh, dot, skin, side:null, anchor:null, normal:new THREE.Vector3(), squeeze:false, climbing:false};
@@ -185,6 +193,7 @@ menu.visible = false;
 scene.add(menu);
 const PER_PAGE = 8;
 let page = 0;
+let locked = false;
 const buttons = [...Object.keys(mods), '< Back', 'Next >'].map((name,i) => {
   const c = document.createElement('canvas'); c.width = 256; c.height = 80;
   const tex = new THREE.CanvasTexture(c);
@@ -242,10 +251,14 @@ function updateMenu(dt){
     menu.lookAt(head);
     menu.updateMatrixWorld(true);
   }
-  let turned = false;
+  let turned = false, near = false;
+  if (right) right.dot.visible = menu.visible;
+  const tip = right && right.dot.getWorldPosition(new THREE.Vector3());
   for (const b of buttons) {
-    const touching = menu.visible && b.m.visible && !!right && right.dot.getWorldPosition(new THREE.Vector3()).distanceTo(b.m.getWorldPosition(new THREE.Vector3())) < 0.04;
-    if (touching && !b.touched && !turned) {
+    const touching = menu.visible && b.m.visible && !!right && tip.distanceTo(b.m.getWorldPosition(new THREE.Vector3())) < 0.035;
+    if (menu.visible && b.m.visible && right && tip.distanceTo(b.m.getWorldPosition(new THREE.Vector3())) < 0.065) near = true;
+    if (touching && !locked && !turned) {
+      locked = true;
       clickSound();
       if (b.nav) {
         const total = Math.ceil(Object.keys(mods).length / PER_PAGE);
@@ -263,6 +276,7 @@ function updateMenu(dt){
     b.touched = touching;
     b.m.scale.setScalar(touching ? 1.1 : 1);
   }
+  if (!near && !turned) locked = false;
   for (const h of hands) {
     h.mesh.scale.setScalar(mods['Big Hands'] ? 2.5 : mods['Long Arms'] ? 1 : 0.65);
     if (mods['Rainbow']) h.skin.color.setHSL((performance.now()/3000)%1, 0.8, 0.5);
@@ -470,6 +484,8 @@ function updateFun(dt, now){
       velocity.addScaledVector(dir, 16*dt).clampLength(0,14);
     }
   }
+  if (mods['Rainbow']) fur.color.setHSL((now/3)%1, 0.8, 0.5);
+  else fur.color.set(HAND_COLOR);
   torso.scale.setScalar(mods['Giant Monkey'] ? 2 : 1);
   skull.scale.setScalar(mods['Giant Monkey'] ? 2 : 1);
   if (mods['Spin Orbs']) orbs.forEach((o,i) => o.position.y += Math.sin(now*4+i)*0.01);
