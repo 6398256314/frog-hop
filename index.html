@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frog Hop VR</title>
+<style>body{margin:0;overflow:hidden;font-family:sans-serif}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import {VRButton} from 'three/addons/webxr/VRButton.js';
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+document.body.append(renderer.domElement, VRButton.createButton(renderer));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x446644, 2));
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.05, 200);
+camera.position.set(0, 1.6, 0);
+const rig = new THREE.Group();
+rig.add(camera);
+scene.add(rig);
+
+const solids = [];
+function block(x,y,z,w,h,d,color){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color}));
+  m.position.set(x,y,z);
+  scene.add(m);
+  solids.push(new THREE.Box3().setFromObject(m));
+}
+block(0,-0.5,0, 40,1,40, 0x55aa55);          // ground
+block(0,0.4,-4, 2,0.8,2, 0x996633);
+block(3,0.8,-6, 2,1.6,2, 0x996633);
+block(0,1.3,-9, 2,2.6,2, 0x888888);
+block(-4,1.5,-5, 1,3,6, 0x888888);
+for (const [x,z] of [[-20,0],[20,0]]) block(x,2,z, 1,4,40, 0x335533);
+for (const z of [-20,20]) block(0,2,z, 40,4,1, 0x335533);
+
+function ball(r,color){
+  return new THREE.Mesh(new THREE.SphereGeometry(r,16,12), new THREE.MeshLambertMaterial({color}));
+}
+const hands = [0,1].map(i => {
+  const grip = renderer.xr.getControllerGrip(i);
+  grip.add(ball(0.07, 0x3fbf5f));
+  rig.add(grip);
+  return {grip, anchor:null};
+});
+
+// push a point out of a box through the nearest face
+function surfacePoint(p, b){
+  const faces = [['x',b.min.x],['x',b.max.x],['y',b.min.y],['y',b.max.y],['z',b.min.z],['z',b.max.z]];
+  faces.sort((a,c) => Math.abs(p[a[0]]-a[1]) - Math.abs(p[c[0]]-c[1]));
+  const out = p.clone();
+  out[faces[0][0]] = faces[0][1];
+  return out;
+}
+
+const velocity = new THREE.Vector3();
+const clock = new THREE.Clock();
+let wasHolding = false;
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (renderer.xr.isPresenting) {
+    const start = rig.position.clone();
+    if (!wasHolding) {
+      velocity.y -= 9.8*dt;
+      rig.position.addScaledVector(velocity, dt);
+    }
+    rig.updateMatrixWorld(true);
+
+    const push = new THREE.Vector3();
+    let count = 0;
+    for (const h of hands) {
+      const p = h.grip.getWorldPosition(new THREE.Vector3());
+      const hit = solids.find(b => b.containsPoint(p));
+      if (h.anchor && p.distanceTo(h.anchor) > 0.5) h.anchor = null;
+      if (!h.anchor && hit) h.anchor = surfacePoint(p, hit);
+      else if (h.anchor && !hit && p.distanceTo(h.anchor) > 0.12) h.anchor = null;
+      if (h.anchor) { push.add(h.anchor.clone().sub(p)); count++; }
+    }
+    if (count) {
+      rig.position.add(push.divideScalar(count));
+      velocity.copy(rig.position).sub(start).divideScalar(dt).clampLength(0, 7);
+    }
+    wasHolding = count > 0;
+
+    // keep body out of the floor and blocks
+    rig.updateMatrixWorld(true);
+    const head = camera.getWorldPosition(new THREE.Vector3());
+    const body = head.clone(); body.y -= 0.5;
+    for (const b of solids) {
+      const near = b.clampPoint(body, new THREE.Vector3());
+      const away = body.clone().sub(near);
+      const dist = away.length();
+      if (dist > 0 && dist < 0.25) {
+        away.normalize();
+        rig.position.addScaledVector(away, 0.25-dist);
+        body.addScaledVector(away, 0.25-dist);
+        const into = velocity.dot(away);
+        if (into < 0) velocity.addScaledVector(away, -into);
+        if (away.y > 0.7) { velocity.x *= 0.9; velocity.z *= 0.9; }
+      }
+    }
+    if (rig.position.y < -10) { rig.position.set(0,0,0); velocity.set(0,0,0); }
+  }
+  renderer.render(scene, camera);
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
