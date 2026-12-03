@@ -85,7 +85,11 @@ const body3 = new THREE.Group();   // lowers you to frog height
 rig.add(body3);
 body3.add(camera);
 const EYE = 1.0, REACH = 1.3;
-const HAND_COLOR = 0x7a4a2b;   // change this to recolor your hands
+const saved = (() => { try { return JSON.parse(localStorage.getItem('monkey')) || {}; } catch { return {}; } })();
+let HAND_COLOR = saved.color ?? 0x7a4a2b;
+let playerName = saved.name ?? 'MONKEY';
+let volume = saved.volume ?? 2;
+let snapTurn = saved.snapTurn ?? true;   // change this to recolor your hands
 const JUMP = 1.35, MAX_SPEED = 9;
 let sized = false, frames = 0;
 renderer.xr.addEventListener('sessionstart', () => { sized = false; frames = 0; body3.position.y = 0; body3.userData.lift = 0; });
@@ -168,7 +172,7 @@ function thud(pitch, bright, len, vol, grit){
     d[i] = (Math.sin(2*Math.PI*p*i/rate)*(1-grit) + (Math.random()*2-1)*grit) * fade;
   }
   const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
-  src.buffer = buf; f.type = 'lowpass'; f.frequency.value = bright; g.gain.value = vol;
+  src.buffer = buf; f.type = 'lowpass'; f.frequency.value = bright; g.gain.value = vol * [0,0.5,1,1.5][volume];
   src.connect(f).connect(g).connect(audio.destination);
   src.start(t);
 }
@@ -260,7 +264,7 @@ function pad(side){
 }
 function updateMenu(dt){
   const left = hands.find(h => h.side === 'left'), right = hands.find(h => h.side === 'right');
-  menu.visible = !!(left && pad('left')?.buttons[4]?.pressed);
+  menu.visible = !sys.visible && !!(left && pad('left')?.buttons[4]?.pressed);
   const head = camera.getWorldPosition(new THREE.Vector3());
   if (menu.visible) {
     menu.position.copy(handPos(left)); menu.position.y -= 0.05;
@@ -608,6 +612,105 @@ for (let i=0;i<36;i++) {
 }
 for (let i=0;i<24;i++) block(-60-i*4, 3+i*0.7, 60+Math.sin(i/2)*6, 2.6,0.5,2.6, i%2 ? 0x66bb6a : 0xa0743c);
 
+// ---- pause menu: menu button (if the headset shares it) or click the left stick ----
+const sys = new THREE.Group();
+sys.visible = false;
+scene.add(sys);
+let screen = 'main', sysButtons = [], sysHeld = false, sysLocked = true, turnHeld = false;
+function save(){
+  try { localStorage.setItem('monkey', JSON.stringify({color:HAND_COLOR, name:playerName, volume, snapTurn})); } catch {}
+}
+const tag = canvasPlane(0.5,0.12,500,120);
+tag.m.layers.set(3);
+scene.add(tag.m);
+function drawTag(){
+  tag.g.clearRect(0,0,500,120);
+  tag.g.fillStyle = '#fff'; tag.g.font = 'bold 70px sans-serif'; tag.g.textAlign = 'center';
+  tag.g.fillText(playerName, 250, 85, 480);
+  tag.tex.needsUpdate = true;
+}
+drawTag();
+function sysButton(label,x,y,w,h,action,color='#4d3385'){
+  const p = canvasPlane(w,h, Math.round(w*1000), Math.round(h*1000));
+  round(p.g, 3,3,p.c.width-6,p.c.height-6,16, color);
+  p.g.fillStyle = '#fff'; p.g.textAlign = 'center'; p.g.textBaseline = 'middle';
+  p.g.font = 'bold '+Math.round(h*420)+'px sans-serif';
+  p.g.fillText(label, p.c.width/2, p.c.height/2, p.c.width-16);
+  p.tex.needsUpdate = true;
+  p.m.position.set(x,y,0);
+  sys.add(p.m);
+  sysButtons.push({m:p.m, action, r:Math.min(w,h)*0.5});
+}
+function show(name){
+  screen = name;
+  sys.clear(); sysButtons = [];
+  const go = n => () => show(n);
+  if (name === 'main') {
+    sysButton('Settings', 0, 0.09, 0.3, 0.07, go('settings'));
+    sysButton('Color & Name', 0, 0, 0.3, 0.07, go('color'));
+    sysButton('Quit', 0, -0.09, 0.3, 0.07, go('quit'), '#b03a2e');
+  } else if (name === 'settings') {
+    sysButton('Volume: '+['Off','Low','Medium','High'][volume], 0, 0.09, 0.34, 0.07, () => { volume = (volume+1)%4; save(); show(name); });
+    sysButton('Snap Turn: '+(snapTurn ? 'On' : 'Off'), 0, 0, 0.34, 0.07, () => { snapTurn = !snapTurn; save(); show(name); });
+    sysButton('Back', 0, -0.11, 0.2, 0.06, go('main'), '#e0663f');
+  } else if (name === 'color') {
+    [0x7a4a2b,0x8a8a8a,0x222222,0xeeeeee,0xd63c3c,0xff8c1a,0xffd54a,0x3ccf7a,0x3399ff,0x9b59ff,0xff6fb5,0x00c2c7].forEach((c,i) =>
+      sysButton('', -0.15+(i%6)*0.06, 0.17-Math.floor(i/6)*0.06, 0.05, 0.05, () => { HAND_COLOR = c; save(); }, '#'+c.toString(16).padStart(6,'0')));
+    sysButton('Name: '+(playerName || '_'), 0, 0.04, 0.36, 0.055, () => {}, '#222');
+    [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach((k,i) =>
+      sysButton(k, -0.18+(i%7)*0.06, -0.03-Math.floor(i/7)*0.055, 0.05, 0.046, () => { if (playerName.length < 10) playerName += k; drawTag(); save(); show(name); }));
+    sysButton('Delete', -0.09, -0.26, 0.16, 0.05, () => { playerName = playerName.slice(0,-1); drawTag(); save(); show(name); }, '#b03a2e');
+    sysButton('Back', 0.09, -0.26, 0.16, 0.05, go('main'), '#e0663f');
+  } else {
+    sysButton('Leave VR?', 0, 0.09, 0.3, 0.06, () => {}, '#222');
+    sysButton('Yes, quit', 0, 0, 0.3, 0.07, () => { sys.visible = false; renderer.xr.getSession()?.end(); }, '#b03a2e');
+    sysButton('No, go back', 0, -0.09, 0.3, 0.07, go('main'));
+  }
+}
+function updateSys(){
+  const lp = pad('left');
+  const pressed = !!(lp?.buttons[3]?.pressed || lp?.buttons[12]?.pressed);
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  if (pressed && !sysHeld) {
+    sys.visible = !sys.visible;
+    if (sys.visible) {
+      show('main'); sysLocked = true;
+      const look = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+      sys.userData.offset = look.multiplyScalar(0.5);
+    }
+  }
+  sysHeld = pressed;
+  // snap turn with the right stick
+  const x = pad('right')?.axes[2] || 0;
+  if (snapTurn && Math.abs(x) > 0.7 && !turnHeld) {
+    const angle = -Math.sign(x)*Math.PI/4, up = new THREE.Vector3(0,1,0);
+    rig.position.sub(head).applyAxisAngle(up, angle).add(head);
+    rig.rotateY(angle);
+    for (const h of hands) { h.anchor = null; h.last = null; h.climbing = false; }
+  }
+  turnHeld = Math.abs(x) > 0.5;
+  const right = hands.find(h => h.side === 'right');
+  if (sys.visible) {
+    sys.position.copy(head).add(sys.userData.offset); sys.position.y -= 0.12;
+    sys.lookAt(head.x, sys.position.y, head.z);
+    sys.updateMatrixWorld(true);
+    if (right) {
+      right.dot.visible = true;
+      const tip = right.dot.getWorldPosition(new THREE.Vector3());
+      const d = b => tip.distanceTo(b.m.getWorldPosition(new THREE.Vector3()));
+      const near = sysButtons.some(b => d(b) < b.r + 0.025);
+      const hit = sysButtons.filter(b => d(b) < b.r).sort((a,b) => d(a)-d(b))[0];
+      if (hit && !sysLocked) { sysLocked = true; clickSound(); hit.action(); }
+      else if (!near) sysLocked = false;
+    }
+  }
+}
+function updateTag(){
+  tag.m.position.copy(skull.position); tag.m.position.y += 0.32;
+  tag.m.lookAt(mirror.position.x, tag.m.position.y, mirror.position.z);
+  tag.m.scale.x = 1;
+}
+
 addEventListener('error', e => document.body.insertAdjacentHTML('afterbegin',
   '<p style="position:fixed;background:#fff;color:#c00">Error: '+e.message+'</p>'));
 
@@ -698,6 +801,8 @@ renderer.setAnimationLoop(() => {
     if (renderer.xr.isPresenting) h.grip.getWorldQuaternion(h.mesh.quaternion);
   }
   updateMonkey();
+  updateSys();
+  updateTag();
   updateFun(dt, performance.now()/1000);
   updateIntro(dt);
   const now = performance.now()/1000;
