@@ -66,30 +66,34 @@ const body3 = new THREE.Group();   // lowers you to frog height
 rig.add(body3);
 body3.add(camera);
 const EYE = 1.0, REACH = 1.3;
-const HAND_COLOR = 0xff8c1a;   // change this to recolor your hands
+const HAND_COLOR = 0x8a8a8a;   // change this to recolor your hands
 const JUMP = 1.35, MAX_SPEED = 9;
-let sized = false;
-renderer.xr.addEventListener('sessionstart', () => { sized = false; });
+let sized = false, frames = 0;
+renderer.xr.addEventListener('sessionstart', () => { sized = false; frames = 0; body3.position.y = 0; });
 
 const hands = [0,1].map(i => {
   const grip = renderer.xr.getControllerGrip(i);
   const ctrl = renderer.xr.getController(i);
   body3.add(grip, ctrl);
-  const mesh = ball(0.075, HAND_COLOR);
-  for (const x of [-0.06, 0, 0.06]) {   // round froggy toes
-    const toe = ball(0.032, HAND_COLOR);
-    toe.position.set(x, 0, -0.09);
-    mesh.add(toe);
+  const mesh = new THREE.Group();
+  const skin = new THREE.MeshLambertMaterial({color:HAND_COLOR});
+  const part = (geo,x,y,z) => { const m = new THREE.Mesh(geo, skin); m.position.set(x,y,z); mesh.add(m); return m; };
+  part(new THREE.BoxGeometry(0.11,0.045,0.1), 0,0,0);              // palm
+  for (const x of [-0.038,0,0.038]) {                              // three fingers
+    const f = part(new THREE.CapsuleGeometry(0.017,0.075,4,8), x,0,-0.1);
+    f.rotation.x = Math.PI/2;
   }
+  part(new THREE.CylinderGeometry(0.035,0.045,0.1,10), 0,0,0.09).rotation.x = Math.PI/2; // wrist
   scene.add(mesh);
-  const h = {grip, mesh, anchor:null, normal:new THREE.Vector3(), squeeze:false, climbing:false};
+  const h = {grip, mesh, skin, side:null, anchor:null, normal:new THREE.Vector3(), squeeze:false, climbing:false};
+  ctrl.addEventListener('connected', e => h.side = e.data.handedness);
   ctrl.addEventListener('squeezestart', () => h.squeeze = true);
   ctrl.addEventListener('squeezeend', () => { h.squeeze = false; if (h.climbing) { h.climbing = false; h.anchor = null; } });
   return h;
 });
 function handPos(h){
   const head = camera.getWorldPosition(new THREE.Vector3());
-  return h.grip.getWorldPosition(new THREE.Vector3()).sub(head).multiplyScalar(REACH).add(head);
+  return h.grip.getWorldPosition(new THREE.Vector3()).sub(head).multiplyScalar(mods['Long Arms'] ? 2.2 : REACH).add(head);
 }
 
 // push a point out of a box through the nearest face
@@ -121,13 +125,97 @@ for (let i=0;i<14;i++) {
 const clock = new THREE.Clock();
 let wasHolding = false;
 
+// ---- testing menu: hold X, touch a button with your right hand ----
+const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'Long Arms':false,
+  'No Clip':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+const menu = new THREE.Group();
+menu.visible = false;
+scene.add(menu);
+const buttons = Object.keys(mods).map((name,i) => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80;
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.05), new THREE.MeshBasicMaterial({map:tex, side:THREE.DoubleSide}));
+  m.position.set(i%2 ? 0.085 : -0.085, 0.24 - Math.floor(i/2)*0.058, 0);
+  menu.add(m);
+  const b = {name, m, c, tex, touched:false};
+  draw(b);
+  return b;
+});
+function draw(b){
+  const g = b.c.getContext('2d');
+  g.fillStyle = mods[b.name] ? '#2e9e4f' : '#333'; g.fillRect(0,0,256,80);
+  g.fillStyle = '#fff'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center';
+  g.fillText(b.name, 128, 52);
+  b.tex.needsUpdate = true;
+}
+function pad(side){
+  return [...(renderer.xr.getSession()?.inputSources || [])].find(s => s.handedness === side)?.gamepad;
+}
+function updateMenu(dt){
+  const left = hands.find(h => h.side === 'left'), right = hands.find(h => h.side === 'right');
+  menu.visible = !!(left && pad('left')?.buttons[4]?.pressed);
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  if (menu.visible) {
+    menu.position.copy(handPos(left)); menu.position.y += 0.05;
+    menu.lookAt(head);
+    menu.updateMatrixWorld(true);
+  }
+  for (const b of buttons) {
+    const touching = menu.visible && !!right && handPos(right).distanceTo(b.m.getWorldPosition(new THREE.Vector3())) < 0.05;
+    if (touching && !b.touched) {
+      if (b.name === 'Go Home') { rig.position.set(0,0,0); velocity.set(0,0,0); }
+      else { mods[b.name] = !mods[b.name]; draw(b); }
+      scene.background.set(mods['Night'] ? 0x0b1030 : 0x87ceeb);
+    }
+    b.touched = touching;
+  }
+  for (const h of hands) {
+    h.mesh.scale.setScalar(mods['Big Hands'] ? 2.5 : 1);
+    if (mods['Rainbow']) h.skin.color.setHSL((performance.now()/3000)%1, 0.8, 0.5);
+    else h.skin.color.set(HAND_COLOR);
+  }
+  const forward = camera.getWorldDirection(new THREE.Vector3());
+  // Fly: hold A. Speed: push the left stick.
+  if (mods['Fly'] && pad('right')?.buttons[4]?.pressed) velocity.copy(forward).multiplyScalar(6);
+  const axes = pad('left')?.axes;
+  if (mods['Speed'] && axes && Math.hypot(axes[2],axes[3]) > 0.2) {
+    const flat = forward.setY(0).normalize();
+    const side = new THREE.Vector3(-flat.z, 0, flat.x);
+    rig.position.addScaledVector(flat, -axes[3]*6*dt).addScaledVector(side, axes[2]*6*dt);
+  }
+}
+
+// ---- extra scenery ----
+// pond
+const pond = new THREE.Mesh(new THREE.CircleGeometry(4,32), new THREE.MeshLambertMaterial({color:0x2f80ed}));
+pond.rotation.x = -Math.PI/2; pond.position.set(-12,0.02,12); scene.add(pond);
+for (const [x,z] of [[-13,11],[-11,12.5],[-12.5,14]]) block(x,0.1,z, 1,0.2,1, 0x3fa34d);   // lily pads
+// treehouse
+for (const [x,z] of [[11,11],[15,11],[11,15],[15,15]]) block(x,1.5,z, 0.5,3,0.5, 0x6b4423);
+block(13,3.15,13, 5,0.3,5, 0xa0743c);
+block(13,4,15.4, 5,1.4,0.2, 0x8d5a2b);
+block(13,5.8,13, 6,0.3,6, 0xb03a2e);
+block(15.4,4.4,15.4, 0.2,2.6,0.2, 0x6b4423);
+block(10.6,4.4,15.4, 0.2,2.6,0.2, 0x6b4423);
+// sky islands
+for (let i=0;i<6;i++) block(-14+i*3.5, 6+i*0.8, -16, 2,0.4,2, 0x66bb6a);
+// mushrooms and rocks
+for (let i=0;i<14;i++) {
+  const x = Math.cos(i*1.7)*(11+i%4*2), z = Math.sin(i*1.7)*(11+i%4*2);
+  if (i%2) block(x,0.3,z, 1.1,0.6,0.9, 0x808080);
+  else { block(x,0.4,z, 0.3,0.8,0.3, 0xf5f0dc); block(x,0.95,z, 1.2,0.35,1.2, 0xd63c3c); }
+}
+
+addEventListener('error', e => document.body.insertAdjacentHTML('afterbegin',
+  '<p style="position:fixed;background:#fff;color:#c00">Error: '+e.message+'</p>'));
+
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dt = THREE.MathUtils.clamp(clock.getDelta(), 0.001, 0.05);
   if (renderer.xr.isPresenting) {
-    if (!sized && camera.position.y > 0.3) { body3.position.y = EYE - camera.position.y; sized = true; }
+    if (!sized && ++frames > 20 && camera.position.y > 0.3) { body3.position.y = EYE - camera.position.y; sized = true; }
     const start = rig.position.clone();
     if (!wasHolding) {
-      velocity.y -= 9.8*dt;
+      velocity.y -= (mods['Low Gravity'] ? 3 : 9.8)*dt;
       rig.position.addScaledVector(velocity, dt);
     }
     rig.updateMatrixWorld(true);
@@ -135,6 +223,7 @@ renderer.setAnimationLoop(() => {
     const push = new THREE.Vector3();
     let count = 0;
     for (const h of hands) {
+      if (!h.grip.visible) { h.anchor = null; continue; }
       const p = handPos(h);
       const hit = solids.find(x => x.distanceToPoint(p) < 0.08);
       if (h.squeeze && !h.climbing) {
@@ -157,16 +246,17 @@ renderer.setAnimationLoop(() => {
     }
     if (count) {
       rig.position.add(push.divideScalar(count));
-      const v = rig.position.clone().sub(start).divideScalar(dt).multiplyScalar(JUMP).clampLength(0, MAX_SPEED);
+      const v = rig.position.clone().sub(start).divideScalar(dt).multiplyScalar(mods['Super Jump'] ? 2.2 : JUMP).clampLength(0, mods['Super Jump'] ? 16 : MAX_SPEED);
       velocity.lerp(v, 0.5);
     }
     wasHolding = count > 0;
 
+    updateMenu(dt);
     // keep body out of the floor and blocks
     rig.updateMatrixWorld(true);
     const head = camera.getWorldPosition(new THREE.Vector3());
     const body = head.clone(); body.y -= 0.5;
-    for (const b of solids) {
+    for (const b of (mods['No Clip'] ? [] : solids)) {
       const near = b.clampPoint(body, new THREE.Vector3());
       const away = body.clone().sub(near);
       const dist = away.length();
@@ -186,7 +276,7 @@ renderer.setAnimationLoop(() => {
       if (o.visible && (o.position.distanceTo(body) < 0.6 || hands.some(h => o.position.distanceTo(handPos(h)) < 0.35))) o.visible = false;
     }
     if (orbs.every(o => !o.visible)) orbs.forEach(o => o.visible = true);
-    if (rig.position.y < -10) { rig.position.set(0,0,0); velocity.set(0,0,0); }
+    if (!(rig.position.y > -10) || !Number.isFinite(rig.position.lengthSq() + velocity.lengthSq())) { rig.position.set(0,0,0); velocity.set(0,0,0); }
   }
   rig.updateMatrixWorld(true);
   for (const h of hands) h.mesh.position.copy(h.anchor && !h.climbing ? h.anchor : handPos(h));
