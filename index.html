@@ -178,7 +178,8 @@ let wasHolding = false;
 // ---- testing menu: hold X, touch a button with your right hand ----
 const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'Long Arms':false,
   'No Clip':false,'Moon Jump':false,'Platforms':false,'Freeze':false,'Bouncy':false,
-  'Tall':false,'Tiny':false,'Disco Sky':false,'Mute':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+  'Tall':false,'Tiny':false,'Disco Sky':false,'Mute':false,
+  'Banana Rain':false,'Bubbles':false,'Confetti':false,'Rocket Feet':false,'Giant Monkey':false,'Spin Orbs':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
@@ -197,13 +198,38 @@ const buttons = [...Object.keys(mods), '< Back', 'Next >'].map((name,i) => {
   draw(b);
   return b;
 });
+function round(g,x,y,w,h,r,fill){
+  g.fillStyle = fill; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill();
+}
 function draw(b){
-  const g = b.c.getContext('2d');
-  g.fillStyle = mods[b.name] ? '#2e9e4f' : '#333'; g.fillRect(0,0,256,80);
-  g.fillStyle = '#fff'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center';
-  g.fillText(b.name, 128, 52);
+  const g = b.c.getContext('2d'), on = !!mods[b.name];
+  g.clearRect(0,0,256,80);
+  round(g, 4,4,248,72,28, on ? '#ffd54a' : b.nav ? '#ff8a65' : '#5b3a8c');
+  round(g, 10,10,236,60,22, on ? '#3ccf7a' : b.nav ? '#e0663f' : '#3a2466');
+  g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
+  g.fillText(b.name, 128, 51, 215);
   b.tex.needsUpdate = true;
 }
+function canvasPlane(w,h,pw,ph){
+  const c = document.createElement('canvas'); c.width = pw; c.height = ph;
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex, transparent:true, side:THREE.DoubleSide}));
+  return {c, tex, m, g:c.getContext('2d')};
+}
+const back = canvasPlane(0.37,0.38,370,380);
+back.m.position.set(0,0.19,-0.005); menu.add(back.m);
+function drawBack(){
+  const g = back.g;
+  g.clearRect(0,0,370,380);
+  round(g,0,0,370,380,36,'#ffd54a');
+  round(g,6,6,358,368,31,'rgba(25,14,50,0.95)');
+  g.textAlign = 'center'; g.fillStyle = '#ffd54a'; g.font = 'bold 34px sans-serif';
+  g.fillText('MONKEY MODS', 185, 48);
+  g.fillStyle = '#c9b8ff'; g.font = '22px sans-serif';
+  g.fillText('Page '+(page+1)+' of '+Math.ceil(Object.keys(mods).length/PER_PAGE), 185, 360);
+  back.tex.needsUpdate = true;
+}
+drawBack();
 function pad(side){
   return [...(renderer.xr.getSession()?.inputSources || [])].find(s => s.handedness === side)?.gamepad;
 }
@@ -225,6 +251,7 @@ function updateMenu(dt){
         const total = Math.ceil(Object.keys(mods).length / PER_PAGE);
         page = (page + (b.name === 'Next >' ? 1 : total-1)) % total;
         for (const o of buttons) o.m.visible = o.nav || o.page === page;
+        drawBack();
         turned = true;
       }
       else if (b.name === 'Go Home') { rig.position.set(0,0,0); velocity.set(0,0,0); }
@@ -234,6 +261,7 @@ function updateMenu(dt){
       sun.intensity = mods['Night'] ? 0.15 : 1.8;
     }
     b.touched = touching;
+    b.m.scale.setScalar(touching ? 1.1 : 1);
   }
   for (const h of hands) {
     h.mesh.scale.setScalar(mods['Big Hands'] ? 2.5 : mods['Long Arms'] ? 1 : 0.65);
@@ -257,7 +285,7 @@ function updateMenu(dt){
   }
   const forward = camera.getWorldDirection(new THREE.Vector3());
   // Fly: hold A. Speed: push the left stick.
-  if (mods['Fly'] && pad('right')?.buttons[4]?.pressed) velocity.copy(forward).multiplyScalar(6);
+  if (mods['Fly'] && pad('right')?.buttons[4]?.pressed) velocity.copy(forward).multiplyScalar(14);
   const axes = pad('left')?.axes;
   if (mods['Speed'] && axes && Math.hypot(axes[2],axes[3]) > 0.2) {
     const flat = forward.setY(0).normalize();
@@ -403,6 +431,88 @@ for (let i=0;i<14;i++) {                                   // glowing lamp posts
 const flies = Array.from({length:60}, (_,i) => bit(scene, new THREE.MeshBasicMaterial({color:0xeaff7a}), 0.025,
   Math.sin(i*7.3)*30, 0.8+(i%5)*0.5, Math.cos(i*3.1)*30));
 
+// ---- fun mod effects ----
+function particles(n, geo, colorFor){
+  return Array.from({length:n}, (_,i) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:colorFor(i), transparent:true, opacity:0.9}));
+    m.visible = false; m.userData.t = i/n; scene.add(m); return m;
+  });
+}
+const bananas = particles(40, new THREE.TorusGeometry(0.16,0.045,8,12,2.2), () => 0xffe135);
+const bubbles = particles(30, new THREE.SphereGeometry(0.04,8,6), () => 0xbfefff);
+const confetti = particles(60, new THREE.PlaneGeometry(0.05,0.08), i => new THREE.Color().setHSL(i/60,0.9,0.6));
+const flames = particles(24, new THREE.SphereGeometry(0.05,8,6), i => i%2 ? 0xff7a00 : 0xffd000);
+function updateFun(dt, now){
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  const fall = (list, on, speed) => list.forEach((m,i) => {
+    m.visible = on;
+    const t = (now*speed + m.userData.t) % 1;
+    m.position.set(head.x + Math.sin(i*12.9)*5, head.y + 4 - t*6, head.z + Math.cos(i*7.7)*5);
+    m.rotation.set(now*2+i, now+i, i);
+  });
+  fall(bananas, mods['Banana Rain'], 0.25);
+  fall(confetti, mods['Confetti'], 0.18);
+  const trail = (list, on, rise) => list.forEach((m,i) => {
+    const t = (now*1.2 + m.userData.t) % 1;
+    const h = hands[i%2];
+    m.visible = on && h.grip.visible;
+    m.position.copy(h.mesh.position);
+    m.position.x += Math.sin(i*5)*0.1*t; m.position.z += Math.cos(i*3)*0.1*t;
+    m.position.y += rise*t;
+    m.material.opacity = 1-t;
+  });
+  trail(bubbles, mods['Bubbles'], 0.7);
+  trail(flames, mods['Rocket Feet'], -0.5);
+  // Rocket Feet: hold a trigger to blast where that controller points
+  if (mods['Rocket Feet']) for (const h of hands) {
+    if (pad(h.side)?.buttons[0]?.pressed) {
+      const dir = new THREE.Vector3(0,0,-1).applyQuaternion(h.mesh.quaternion);
+      velocity.addScaledVector(dir, 16*dt).clampLength(0,14);
+    }
+  }
+  torso.scale.setScalar(mods['Giant Monkey'] ? 2 : 1);
+  skull.scale.setScalar(mods['Giant Monkey'] ? 2 : 1);
+  if (mods['Spin Orbs']) orbs.forEach((o,i) => o.position.y += Math.sin(now*4+i)*0.01);
+}
+
+// ---- opening animation ----
+const intro = new THREE.Group();
+scene.add(intro);
+const title = canvasPlane(1.6,0.5,640,200);
+title.g.textAlign = 'center'; title.g.font = 'bold 84px sans-serif';
+title.g.lineWidth = 14; title.g.strokeStyle = '#3a2466'; title.g.fillStyle = '#ffd54a';
+title.g.strokeText('MONKEY HOP', 320, 125); title.g.fillText('MONKEY HOP', 320, 125);
+title.tex.needsUpdate = true;
+title.m.material.depthTest = false; title.m.renderOrder = 10;
+intro.add(title.m);
+const sparks = Array.from({length:40}, (_,i) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.03,8,6), new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(i/40,1,0.65)}));
+  intro.add(m); return m;
+});
+let introTime = 0;
+renderer.xr.addEventListener('sessionstart', () => introTime = 0);
+function updateIntro(dt){
+  intro.visible = renderer.xr.isPresenting && sized && introTime < 4.5;
+  if (!renderer.xr.isPresenting || !sized || introTime >= 4.5) return;
+  if (introTime === 0) {
+    const head = camera.getWorldPosition(new THREE.Vector3());
+    const look = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    intro.position.copy(head).addScaledVector(look, 2.2);
+    intro.lookAt(head);
+    [392,494,587,784].forEach((f,i) => setTimeout(() => audio && !mods['Mute'] && thud(f, 3000, 0.35, 0.1, 0), i*180));
+  }
+  introTime += dt;
+  const grow = Math.min(1, introTime);
+  const bounce = 1 + Math.sin(grow*Math.PI)*0.25;
+  title.m.scale.setScalar(Math.max(0.01, grow*bounce));
+  title.m.material.opacity = Math.min(1, (4.5-introTime));
+  sparks.forEach((m,i) => {
+    const a = i/40*Math.PI*2 + introTime, r = Math.min(1.1, introTime*0.8) + (i%3)*0.1;
+    m.position.set(Math.cos(a)*r, Math.sin(a)*r*0.55, 0);
+    m.scale.setScalar(Math.max(0.01, Math.min(1, 4.5-introTime)));
+  });
+}
+
 addEventListener('error', e => document.body.insertAdjacentHTML('afterbegin',
   '<p style="position:fixed;background:#fff;color:#c00">Error: '+e.message+'</p>'));
 
@@ -493,6 +603,8 @@ renderer.setAnimationLoop(() => {
     if (renderer.xr.isPresenting) h.grip.getWorldQuaternion(h.mesh.quaternion);
   }
   updateMonkey();
+  updateFun(dt, performance.now()/1000);
+  updateIntro(dt);
   const now = performance.now()/1000;
   flies.forEach((f,i) => { f.position.y = 0.8+(i%5)*0.5 + Math.sin(now+i)*0.3; });
   renderer.render(scene, camera);
