@@ -43,13 +43,13 @@ function block(x,y,z,w,h,d,color){
   box.kind = kindOf(color);
   solids.push(box);
 }
-block(0,-0.5,0, 90,1,90, 0x55aa55);          // ground
+block(0,-0.5,0, 160,1,160, 0x55aa55);          // ground
 block(0,0.4,-4, 2,0.8,2, 0x996633);
 block(3,0.8,-6, 2,1.6,2, 0x996633);
 block(0,1.3,-9, 2,2.6,2, 0x888888);
 block(-4,1.5,-5, 1,3,6, 0x888888);
-for (const [x,z] of [[-45,0],[45,0]]) block(x,2,z, 1,4,90, 0x335533);
-for (const z of [-45,45]) block(0,2,z, 90,4,1, 0x335533);
+for (const [x,z] of [[-80,0],[80,0]]) block(x,2,z, 1,4,160, 0x335533);
+for (const z of [-80,80]) block(0,2,z, 160,4,1, 0x335533);
 
 // trees with branches
 for (const [x,z] of [[-8,-8],[8,-10],[-10,6],[9,7],[0,-15],[13,-2]]) {
@@ -123,19 +123,32 @@ function surfacePoint(p, b){
 const velocity = new THREE.Vector3();
 let audio;
 renderer.xr.addEventListener('sessionstart', () => { audio ||= new AudioContext(); audio.resume(); });
-// [filter type, pitch, length, loudness]
-const SOUNDS = {grass:['highpass',2500,0.12,0.25], wood:['bandpass',350,0.09,1.6], stone:['bandpass',1400,0.05,1.2],
-  sand:['lowpass',900,0.2,0.5], ice:['bandpass',4500,0.15,1.0], squish:['lowpass',250,0.18,1.4]};
+// [tone pitch, noise brightness, length, loudness, noise amount]
+const SOUNDS = {grass:[150,1800,0.11,0.07,0.8], wood:[190,700,0.09,0.12,0.2], stone:[130,1100,0.07,0.10,0.4],
+  sand:[100,900,0.14,0.07,0.9], ice:[620,2600,0.09,0.04,0.2], squish:[95,400,0.13,0.11,0.15]};
+let lastSound = 0;
 function playSound(kind){
+  if (!audio || mods['Mute'] || !SOUNDS[kind] || audio.currentTime - lastSound < 0.07) return;
+  lastSound = audio.currentTime;
+  thud(...SOUNDS[kind]);
+}
+function clickSound(){        // soft creamy keyboard "thock"
   if (!audio || mods['Mute']) return;
-  const [type,freq,len,vol] = SOUNDS[kind];
-  const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate*len), audio.sampleRate);
+  thud(230, 1500, 0.06, 0.12, 0.25);
+}
+function thud(pitch, bright, len, vol, grit){
+  const t = audio.currentTime, rate = audio.sampleRate;
+  const buf = audio.createBuffer(1, Math.ceil(rate*len), rate);
   const d = buf.getChannelData(0);
-  for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/d.length, 3);
+  const p = pitch * (0.93 + Math.random()*0.14);
+  for (let i=0;i<d.length;i++) {
+    const fade = Math.min(1, i/(rate*0.004)) * Math.pow(1-i/d.length, 3);
+    d[i] = (Math.sin(2*Math.PI*p*i/rate)*(1-grit) + (Math.random()*2-1)*grit) * fade;
+  }
   const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
-  src.buffer = buf; f.type = type; f.frequency.value = freq; f.Q.value = 3; g.gain.value = vol;
+  src.buffer = buf; f.type = 'lowpass'; f.frequency.value = bright; g.gain.value = vol;
   src.connect(f).connect(g).connect(audio.destination);
-  src.start();
+  src.start(t);
 }
 // bounce pads
 const pads = [[-5,5],[5,-2],[-12,-12]].map(([x,z]) => {
@@ -163,13 +176,18 @@ const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
-const buttons = Object.keys(mods).map((name,i) => {
+const PER_PAGE = 8;
+let page = 0;
+const buttons = [...Object.keys(mods), '< Back', 'Next >'].map((name,i) => {
   const c = document.createElement('canvas'); c.width = 256; c.height = 80;
   const tex = new THREE.CanvasTexture(c);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.05), new THREE.MeshBasicMaterial({map:tex, side:THREE.DoubleSide}));
-  m.position.set(i%2 ? 0.085 : -0.085, 0.56 - Math.floor(i/2)*0.058, 0);
+  m.position.set(i%2 ? 0.085 : -0.085, 0.29 - Math.floor((i%PER_PAGE)/2)*0.058, 0);
   menu.add(m);
-  const b = {name, m, c, tex, touched:false};
+  const nav = i >= Object.keys(mods).length;
+  if (nav) m.position.set(name === '< Back' ? -0.085 : 0.085, 0.29 - (PER_PAGE/2)*0.058, 0);
+  const b = {name, m, c, tex, nav, page:Math.floor(i/PER_PAGE), touched:false};
+  m.visible = nav || b.page === 0;
   draw(b);
   return b;
 });
@@ -192,10 +210,18 @@ function updateMenu(dt){
     menu.lookAt(head);
     menu.updateMatrixWorld(true);
   }
+  let turned = false;
   for (const b of buttons) {
-    const touching = menu.visible && !!right && right.dot.getWorldPosition(new THREE.Vector3()).distanceTo(b.m.getWorldPosition(new THREE.Vector3())) < 0.04;
-    if (touching && !b.touched) {
-      if (b.name === 'Go Home') { rig.position.set(0,0,0); velocity.set(0,0,0); }
+    const touching = menu.visible && b.m.visible && !!right && right.dot.getWorldPosition(new THREE.Vector3()).distanceTo(b.m.getWorldPosition(new THREE.Vector3())) < 0.04;
+    if (touching && !b.touched && !turned) {
+      clickSound();
+      if (b.nav) {
+        const total = Math.ceil(Object.keys(mods).length / PER_PAGE);
+        page = (page + (b.name === 'Next >' ? 1 : total-1)) % total;
+        for (const o of buttons) o.m.visible = o.nav || o.page === page;
+        turned = true;
+      }
+      else if (b.name === 'Go Home') { rig.position.set(0,0,0); velocity.set(0,0,0); }
       else { mods[b.name] = !mods[b.name]; draw(b); }
       scene.background.set(mods['Night'] ? 0x0b1030 : 0x87ceeb);
     }
@@ -215,7 +241,7 @@ function updateMenu(dt){
       const p = handPos(h); p.y -= 0.12;
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.06,0.4), new THREE.MeshLambertMaterial({color:0xbfe9ff}));
       m.position.copy(p); scene.add(m);
-      const box = new THREE.Box3().setFromObject(m); box.kind = 'ice'; solids.push(box);
+      const box = new THREE.Box3().setFromObject(m); box.kind = 'silent'; solids.push(box);
       h.plat = {m, box}; h.climbing = false; h.anchor = null;
     } else if (h.plat && !h.squeeze) {
       scene.remove(h.plat.m); solids.splice(solids.indexOf(h.plat.box),1); h.plat = null;
@@ -264,6 +290,38 @@ for (let i=0;i<30;i++) {
 }
 for (let i=0;i<12;i++) block(20+i*1.8, 2+Math.sin(i/2), 15, 1.4,0.25,1.6, 0xa0743c);
 for (let i=0;i<8;i++) block(30, 0.5+i*0.6, -20+i*1.6, 2,0.4,1.4, 0xc97b4a);
+
+// ---- cozy treehouse (north-west) ----
+{
+  const X = -55, Z = -55;
+  block(X,2,Z, 1.6,4,1.6, 0x6b4423);                    // trunk
+  block(X,4.15,Z, 8,0.3,8, 0xa0743c);                   // floor
+  block(X-3.9,5.6,Z, 0.2,2.6,8, 0x8d5a2b);              // walls
+  block(X+3.9,5.6,Z, 0.2,2.6,8, 0x8d5a2b);
+  block(X,5.6,Z-3.9, 8,2.6,0.2, 0x8d5a2b);
+  block(X-2.7,5.6,Z+3.9, 2.6,2.6,0.2, 0x8d5a2b);        // doorway in front
+  block(X+2.7,5.6,Z+3.9, 2.6,2.6,0.2, 0x8d5a2b);
+  block(X,7.05,Z, 9,0.3,9, 0xb03a2e);                   // roof
+  block(X,4.34,Z, 3,0.08,2.4, 0xd63c3c);                // rug
+  block(X-2.7,4.6,Z-2.4, 1.8,0.6,2.6, 0x3f6fb5);        // bed
+  block(X-2.7,5,Z-3.3, 1.4,0.25,0.6, 0xf5f0dc);         // pillow
+  block(X+2.4,4.75,Z-2.6, 1.4,0.1,1.4, 0xa0743c);       // table
+  block(X+2.4,4.5,Z-2.6, 0.2,0.4,0.2, 0x6b4423);
+  for (let i=0;i<10;i++) block(X, 0.2+i*0.4, Z+8.6-i*0.5, 2,0.25,0.55, 0xa0743c);   // steps
+  const glow = (r,x,y,z,color) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r,10,8), new THREE.MeshBasicMaterial({color})); m.position.set(x,y,z); scene.add(m); };
+  glow(0.18, X, 6.6, Z, 0xffd27f);                      // lantern
+  for (let i=-3;i<=3;i++) glow(0.07, X+i*1.2, 6.8, Z+4.1, 0xffe9a8);   // string lights
+  const light = new THREE.PointLight(0xffb35c, 12, 10);
+  light.position.set(X,6.3,Z); scene.add(light);
+}
+// outer areas: woods, hills, pillars
+for (let i=0;i<40;i++) {
+  const a = i/40*Math.PI*2, r = 55 + (i%3)*8, x = Math.cos(a)*r, z = Math.sin(a)*r;
+  if (Math.hypot(x+55, z+55) < 14) continue;
+  if (i%4 === 0) block(x,1.5,z, 6,3,6, 0x66bb6a);
+  else if (i%4 === 2) block(x,3,z, 2,6,2, 0x888888);
+  else { block(x,2.5,z, 0.8,5,0.8, 0x6b4423); block(x,5.5,z, 3,1,3, 0x2e7d32); }
+}
 
 addEventListener('error', e => document.body.insertAdjacentHTML('afterbegin',
   '<p style="position:fixed;background:#fff;color:#c00">Error: '+e.message+'</p>'));
