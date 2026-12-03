@@ -11,6 +11,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {VRButton} from 'three/addons/webxr/VRButton.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
 
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth, innerHeight);
@@ -18,7 +19,7 @@ renderer.xr.enabled = true;
 document.body.append(renderer.domElement, VRButton.createButton(renderer));
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
+scene.background = new THREE.Color(0xf2b28c);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x446644, 2));
 const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.05, 200);
 camera.position.set(0, 1.6, 0);
@@ -76,7 +77,7 @@ const body3 = new THREE.Group();   // lowers you to frog height
 rig.add(body3);
 body3.add(camera);
 const EYE = 1.0, REACH = 1.3;
-const HAND_COLOR = 0x8a8a8a;   // change this to recolor your hands
+const HAND_COLOR = 0x7a4a2b;   // change this to recolor your hands
 const JUMP = 1.35, MAX_SPEED = 9;
 let sized = false, frames = 0;
 renderer.xr.addEventListener('sessionstart', () => { sized = false; frames = 0; body3.position.y = 0; body3.userData.lift = 0; });
@@ -96,6 +97,11 @@ const hands = [0,1].map(i => {
     const nail = new THREE.Mesh(new THREE.SphereGeometry(r*0.45,8,6), new THREE.MeshLambertMaterial({color:0xfff3c4}));
     nail.position.set(x, r*0.75, -0.1); nail.scale.y = 0.4; mesh.add(nail);
   });
+  const tan = new THREE.MeshLambertMaterial({color:0xe8b98a});
+  const soft = (r,x,y,z,sx,sy,sz) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r,14,10), tan); m.position.set(x,y,z); m.scale.set(sx,sy,sz); mesh.add(m); };
+  soft(0.042, 0,-0.028,0.015, 1.1,0.45,1.2);                         // sole pad
+  for (const x of [-0.047,0,0.047]) soft(0.016, x,-0.022,-0.092, 1,0.5,1.2);  // toe beans
+  for (let i=0;i<7;i++) orb(0.022, Math.cos(i*0.9)*0.037, Math.sin(i*0.9)*0.022, 0.12, 1,1,1);  // fluff
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012,10,8), new THREE.MeshBasicMaterial({color:0x0066ff}));
   dot.position.set(0,0,-0.17);
   mesh.add(dot);
@@ -223,7 +229,9 @@ function updateMenu(dt){
       }
       else if (b.name === 'Go Home') { rig.position.set(0,0,0); velocity.set(0,0,0); }
       else { mods[b.name] = !mods[b.name]; draw(b); }
-      scene.background.set(mods['Night'] ? 0x0b1030 : 0x87ceeb);
+      scene.background.set(mods['Night'] ? 0x0b1030 : 0xf2b28c);
+      scene.fog.color.copy(scene.background);
+      sun.intensity = mods['Night'] ? 0.15 : 1.8;
     }
     b.touched = touching;
   }
@@ -323,6 +331,78 @@ for (let i=0;i<40;i++) {
   else { block(x,2.5,z, 0.8,5,0.8, 0x6b4423); block(x,5.5,z, 3,1,3, 0x2e7d32); }
 }
 
+// ---- cute monkey player model ----
+const fur = new THREE.MeshLambertMaterial({color:0x7a4a2b});
+const face = new THREE.MeshLambertMaterial({color:0xe8b98a});
+const black = new THREE.MeshBasicMaterial({color:0x111111});
+const white = new THREE.MeshBasicMaterial({color:0xffffff});
+function bit(parent,mat,r,x,y,z,sx=1,sy=1,sz=1){
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r,16,12), mat);
+  m.position.set(x,y,z); m.scale.set(sx,sy,sz); parent.add(m); return m;
+}
+const torso = new THREE.Group(), skull = new THREE.Group();
+scene.add(torso, skull);
+bit(torso,fur,0.17,0,0,0, 1,1.15,0.85);
+bit(torso,face,0.12,0,-0.02,-0.08, 1,1.15,0.7);           // tummy
+for (let i=0;i<10;i++) bit(torso,fur,0.035, 0, -0.14+Math.sin(i*0.55)*0.16, 0.14+i*0.035);  // curly tail
+bit(skull,fur,0.17,0,0,0);
+bit(skull,face,0.11,0,-0.01,-0.09, 1.15,1,0.8);
+bit(skull,face,0.07,0,-0.06,-0.15, 1.3,0.8,0.8);          // muzzle
+for (const x of [-1,1]) {
+  bit(skull,fur,0.075,x*0.18,0.02,0, 1,1,0.5);            // ears
+  bit(skull,face,0.048,x*0.18,0.02,-0.03, 1,1,0.4);
+  bit(skull,black,0.027,x*0.052,0.025,-0.176);            // big eyes
+  bit(skull,white,0.009,x*0.044,0.036,-0.201);            // sparkle
+  bit(skull,black,0.007,x*0.018,-0.045,-0.208);           // nostrils
+  bit(skull,new THREE.MeshLambertMaterial({color:0xff8fa3}),0.022,x*0.095,-0.035,-0.15, 1,0.7,0.4);  // blush
+}
+skull.traverse(o => o.layers.set(3));    // only the mirror sees your own head
+const arms = [0,1].map(() => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.04,1,8), fur); scene.add(m); return m;
+});
+
+// ---- mirror in the treehouse ----
+const mirror = new Reflector(new THREE.PlaneGeometry(2.4,1.9), {textureWidth:512, textureHeight:512, color:0xcccccc});
+mirror.position.set(-55,5.35,-58.76);
+mirror.camera.layers.enable(3);
+scene.add(mirror);
+const frame = new THREE.Mesh(new THREE.BoxGeometry(2.6,2.1,0.04), new THREE.MeshLambertMaterial({color:0xd4a017}));
+frame.position.set(-55,5.35,-58.8); scene.add(frame);
+
+function updateMonkey(){
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  const look = camera.getWorldDirection(new THREE.Vector3());
+  const yaw = Math.atan2(-look.x, -look.z);
+  skull.position.copy(head);
+  camera.getWorldQuaternion(skull.quaternion);
+  torso.position.set(head.x + Math.sin(yaw)*0.08, head.y-0.38, head.z + Math.cos(yaw)*0.08);
+  torso.rotation.y = yaw;
+  hands.forEach((h,i) => {
+    const sideSign = h.side === 'left' ? -1 : 1;
+    const shoulder = new THREE.Vector3(sideSign*0.15, 0.08, 0).applyAxisAngle(new THREE.Vector3(0,1,0), yaw).add(torso.position);
+    const dir = h.mesh.position.clone().sub(shoulder);
+    arms[i].visible = h.grip.visible;
+    arms[i].position.copy(shoulder).addScaledVector(dir, 0.5);
+    arms[i].scale.y = Math.max(0.01, dir.length());
+    arms[i].quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize());
+  });
+  mirror.visible = head.distanceTo(mirror.position) < 12;     // saves performance
+}
+
+// ---- cool lighting ----
+scene.fog = new THREE.Fog(0xf2b28c, 40, 150);
+const sun = new THREE.DirectionalLight(0xffc27a, 1.8);
+sun.position.set(30,25,10); scene.add(sun);
+bit(scene, new THREE.MeshBasicMaterial({color:0xffe08a, fog:false}), 7, 90,70,30);
+for (let i=0;i<14;i++) {                                   // glowing lamp posts
+  const x = Math.cos(i*0.45)*(14+(i%2)*10), z = Math.sin(i*0.45)*(14+(i%2)*10);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2,8), black);
+  post.position.set(x,1,z); scene.add(post);
+  bit(scene, new THREE.MeshBasicMaterial({color: i%2 ? 0xffd27f : 0x8fe9ff}), 0.18, x,2.15,z);
+}
+const flies = Array.from({length:60}, (_,i) => bit(scene, new THREE.MeshBasicMaterial({color:0xeaff7a}), 0.025,
+  Math.sin(i*7.3)*30, 0.8+(i%5)*0.5, Math.cos(i*3.1)*30));
+
 addEventListener('error', e => document.body.insertAdjacentHTML('afterbegin',
   '<p style="position:fixed;background:#fff;color:#c00">Error: '+e.message+'</p>'));
 
@@ -412,6 +492,9 @@ renderer.setAnimationLoop(() => {
     h.mesh.position.copy(h.anchor && !h.climbing ? h.anchor : handPos(h));
     if (renderer.xr.isPresenting) h.grip.getWorldQuaternion(h.mesh.quaternion);
   }
+  updateMonkey();
+  const now = performance.now()/1000;
+  flies.forEach((f,i) => { f.position.y = 0.8+(i%5)*0.5 + Math.sin(now+i)*0.3; });
   renderer.render(scene, camera);
 });
 
