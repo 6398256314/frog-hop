@@ -21,7 +21,7 @@ document.body.append(renderer.domElement, VRButton.createButton(renderer));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf2b28c);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x446644, 2));
-const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.05, 600);
 camera.position.set(0, 1.6, 0);
 const rig = new THREE.Group();
 rig.add(camera);
@@ -42,15 +42,23 @@ function block(x,y,z,w,h,d,color){
   scene.add(m);
   const box = new THREE.Box3().setFromObject(m);
   box.kind = kindOf(color);
+  if (w < 30 && d < 30) {
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({color:0x2b1d14, transparent:true, opacity:0.35}));
+    m.add(edges);
+    if (h > 0.3) {                                   // lighter cap so tops stand out
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w*1.06,0.08,d*1.06), new THREE.MeshLambertMaterial({color:new THREE.Color(color).offsetHSL(0,0.05,0.12)}));
+      cap.position.y = h/2 - 0.035; m.add(cap);
+    }
+  }
   solids.push(box);
 }
-block(0,-0.5,0, 160,1,160, 0x55aa55);          // ground
+block(0,-0.5,0, 400,1,400, 0x55aa55);          // ground
 block(0,0.4,-4, 2,0.8,2, 0x996633);
 block(3,0.8,-6, 2,1.6,2, 0x996633);
 block(0,1.3,-9, 2,2.6,2, 0x888888);
 block(-4,1.5,-5, 1,3,6, 0x888888);
-for (const [x,z] of [[-80,0],[80,0]]) block(x,2,z, 1,4,160, 0x335533);
-for (const z of [-80,80]) block(0,2,z, 160,4,1, 0x335533);
+for (const [x,z] of [[-200,0],[200,0]]) block(x,2,z, 1,4,400, 0x335533);
+for (const z of [-200,200]) block(0,2,z, 400,4,1, 0x335533);
 
 // trees with branches
 for (const [x,z] of [[-8,-8],[8,-10],[-10,6],[9,7],[0,-15],[13,-2]]) {
@@ -187,7 +195,8 @@ let wasHolding = false;
 const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'Long Arms':false,
   'No Clip':false,'Moon Jump':false,'Platforms':false,'Freeze':false,'Bouncy':false,
   'Tall':false,'Tiny':false,'Disco Sky':false,'Mute':false,
-  'Banana Rain':false,'Bubbles':false,'Confetti':false,'Rocket Feet':false,'Giant Monkey':false,'Spin Orbs':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+  'Banana Rain':false,'Bubbles':false,'Confetti':false,'Rocket Feet':false,'Giant Monkey':false,'Spin Orbs':false,
+  'Grapple':false,'Dash':false,'Slow Motion':false,'Snowfall':false,'Orb Magnet':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
@@ -213,10 +222,17 @@ function round(g,x,y,w,h,r,fill){
 function draw(b){
   const g = b.c.getContext('2d'), on = !!mods[b.name];
   g.clearRect(0,0,256,80);
-  round(g, 4,4,248,72,28, on ? '#ffd54a' : b.nav ? '#ff8a65' : '#5b3a8c');
-  round(g, 10,10,236,60,22, on ? '#3ccf7a' : b.nav ? '#e0663f' : '#3a2466');
+  g.shadowColor = on ? '#5dffa8' : 'transparent'; g.shadowBlur = on ? 10 : 0;
+  round(g, 4,4,248,72,28, on ? '#baffd8' : b.nav ? '#ffc1a8' : '#8f6bd1');
+  g.shadowBlur = 0;
+  const grad = g.createLinearGradient(0,10,0,70);
+  const [top,bottom] = on ? ['#4fe08e','#1f9a5a'] : b.nav ? ['#ff8f5e','#d4502f'] : ['#4d3385','#2a1a4d'];
+  grad.addColorStop(0,top); grad.addColorStop(1,bottom);
+  round(g, 8,8,240,64,24, grad);
+  round(g, 22,12,212,14,7, 'rgba(255,255,255,0.14)');     // shine
+  if (!b.nav) { g.fillStyle = on ? '#fff' : '#7d68b0'; g.beginPath(); g.arc(30,42,7,0,7); g.fill(); }
   g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
-  g.fillText(b.name, 128, 51, 215);
+  g.fillText(b.name, b.nav ? 128 : 140, 52, 190);
   b.tex.needsUpdate = true;
 }
 function canvasPlane(w,h,pw,ph){
@@ -266,6 +282,10 @@ function updateMenu(dt){
         for (const o of buttons) o.m.visible = o.nav || o.page === page;
         drawBack();
         turned = true;
+      }
+      else if (b.name === 'All Off') {
+        for (const k in mods) mods[k] = false;
+        buttons.forEach(draw);
       }
       else if (b.name === 'Go Home') { rig.position.set(0,0,0); velocity.set(0,0,0); }
       else { mods[b.name] = !mods[b.name]; draw(b); }
@@ -432,7 +452,7 @@ function updateMonkey(){
 }
 
 // ---- cool lighting ----
-scene.fog = new THREE.Fog(0xf2b28c, 40, 150);
+scene.fog = new THREE.Fog(0xf2b28c, 60, 320);
 const sun = new THREE.DirectionalLight(0xffc27a, 1.8);
 sun.position.set(30,25,10); scene.add(sun);
 bit(scene, new THREE.MeshBasicMaterial({color:0xffe08a, fog:false}), 7, 90,70,30);
@@ -455,7 +475,10 @@ function particles(n, geo, colorFor){
 const bananas = particles(40, new THREE.TorusGeometry(0.16,0.045,8,12,2.2), () => 0xffe135);
 const bubbles = particles(30, new THREE.SphereGeometry(0.04,8,6), () => 0xbfefff);
 const confetti = particles(60, new THREE.PlaneGeometry(0.05,0.08), i => new THREE.Color().setHSL(i/60,0.9,0.6));
+const snow = particles(80, new THREE.SphereGeometry(0.025,6,4), () => 0xffffff);
 const flames = particles(24, new THREE.SphereGeometry(0.05,8,6), i => i%2 ? 0xff7a00 : 0xffd000);
+let dashHeld = false;
+orbs.forEach(o => o.userData.home = o.position.clone());
 function updateFun(dt, now){
   const head = camera.getWorldPosition(new THREE.Vector3());
   const fall = (list, on, speed) => list.forEach((m,i) => {
@@ -466,6 +489,18 @@ function updateFun(dt, now){
   });
   fall(bananas, mods['Banana Rain'], 0.25);
   fall(confetti, mods['Confetti'], 0.18);
+  fall(snow, mods['Snowfall'], 0.1);
+  for (const h of hands) {
+    const trigger = pad(h.side)?.buttons[0]?.pressed;
+    const aim = new THREE.Vector3(0,0,-1).applyQuaternion(h.mesh.quaternion);
+    if (mods['Grapple'] && trigger) velocity.lerp(aim.multiplyScalar(18), Math.min(1, dt*4));
+  }
+  // Dash: tap Y
+  const y = !!pad('left')?.buttons[5]?.pressed;
+  if (mods['Dash'] && y && !dashHeld) velocity.copy(camera.getWorldDirection(new THREE.Vector3())).multiplyScalar(15);
+  dashHeld = y;
+  if (mods['Orb Magnet']) for (const o of orbs) if (o.position.distanceTo(head) < 12) o.position.lerp(head, Math.min(1, dt*2));
+  if (!mods['Orb Magnet']) orbs.forEach(o => { if (o.userData.home) o.position.x = o.userData.home.x, o.position.z = o.userData.home.z; });
   const trail = (list, on, rise) => list.forEach((m,i) => {
     const t = (now*1.2 + m.userData.t) % 1;
     const h = hands[i%2];
@@ -529,11 +564,55 @@ function updateIntro(dt){
   });
 }
 
+// ---- new lands ----
+function cone(x,y,z,r,h,color,sides=8){
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r,h,sides), new THREE.MeshLambertMaterial({color}));
+  m.position.set(x,y,z); scene.add(m); return m;
+}
+// castle (north)
+for (const x of [-18,18]) for (const z of [-120,-90]) { block(x,6,z, 6,12,6, 0x9a9aa6); cone(x,14.5,z, 5,5, 0x6a4fb3); }
+block(0,3,-120, 30,6,2, 0x888899);
+for (const x of [-18,18]) block(x,3,-105, 2,6,24, 0x888899);
+for (const x of [-10,10]) block(x,3,-90, 12,6,2, 0x888899);
+block(0,5.5,-90, 8,1,2, 0x777788);
+// village (east)
+for (let i=0;i<6;i++) {
+  const x = 95+(i%3)*14, z = -15+Math.floor(i/3)*24;
+  block(x,2,z, 7,4,7, [0xf5f0dc,0xe8b4a0,0xb8d8e8][i%3]);
+  cone(x,5.6,z, 5.6,3.2, [0xb03a2e,0x2f6f8f,0x7a4a9a][i%3], 4).rotation.y = Math.PI/4;
+  block(x,1.1,z+3.55, 1.4,2.2,0.15, 0x6b4423);
+}
+// desert pyramid (west)
+block(-120,0.05,0, 60,0.1,60, 0xe3c16f);
+for (let i=0;i<7;i++) block(-120,1+i*1.6,0, 24-i*3.4,1.6,24-i*3.4, 0xd9a94f);
+// snow land (south)
+block(0,0.05,120, 70,0.1,60, 0xbfe9ff);
+for (let i=0;i<24;i++) {
+  const x = -32+(i%8)*9, z = 100+Math.floor(i/8)*18+(i%3)*2;
+  block(x,1.5,z, 0.8,3,0.8, 0x6b4423);
+  for (let j=0;j<3;j++) cone(x,3+j*1.1,z, 2.4-j*0.6,1.8, j===2 ? 0xffffff : 0x2f7d5c);
+}
+// volcano and mountains around the edge
+cone(130,18,-130, 32,36, 0x5a3b34, 12);
+cone(130,34,-130, 7.2,8.5, 0xff6a1f, 12);
+for (let i=0;i<28;i++) {
+  const a = i/28*Math.PI*2, h = 30+(i%4)*10;
+  cone(Math.cos(a)*240, h/2-2, Math.sin(a)*240, 30, h, i%2 ? 0x6d6a8f : 0x7f7aa0, 6);
+}
+// big jungle trees and sky path
+for (let i=0;i<36;i++) {
+  const x = 60+(i%6)*13+(i%2)*4, z = 70+Math.floor(i/6)*15;
+  block(x,4,z, 1.4,8,1.4, 0x6b4423);
+  block(x,8.7,z, 6,1.4,6, 0x2e7d32);
+  block(x,10,z, 3.5,1.2,3.5, 0x66bb6a);
+}
+for (let i=0;i<24;i++) block(-60-i*4, 3+i*0.7, 60+Math.sin(i/2)*6, 2.6,0.5,2.6, i%2 ? 0x66bb6a : 0xa0743c);
+
 addEventListener('error', e => document.body.insertAdjacentHTML('afterbegin',
   '<p style="position:fixed;background:#fff;color:#c00">Error: '+e.message+'</p>'));
 
 renderer.setAnimationLoop(() => {
-  const dt = THREE.MathUtils.clamp(clock.getDelta(), 0.001, 0.05);
+  const dt = THREE.MathUtils.clamp(clock.getDelta(), 0.001, 0.05) * (mods['Slow Motion'] ? 0.4 : 1);
   if (renderer.xr.isPresenting) {
     if (!sized && ++frames > 20 && camera.position.y > 0.3) { body3.position.y = EYE - camera.position.y; body3.userData.lift = 0; sized = true; }
     const start = rig.position.clone();
