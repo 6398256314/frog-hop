@@ -27,19 +27,29 @@ rig.add(camera);
 scene.add(rig);
 
 const solids = [];
+function kindOf(c){
+  if ([0x55aa55,0x2e7d32,0x66bb6a,0x3fa34d,0x335533].includes(c)) return 'grass';
+  if ([0x996633,0x6b4423,0x8d6e63,0xa0743c,0x8d5a2b].includes(c)) return 'wood';
+  if ([0xd63c3c,0xf5f0dc,0xb03a2e].includes(c)) return 'squish';
+  if (c === 0xe3c16f) return 'sand';
+  if (c === 0xbfe9ff) return 'ice';
+  return 'stone';
+}
 function block(x,y,z,w,h,d,color){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color}));
   m.position.set(x,y,z);
   scene.add(m);
-  solids.push(new THREE.Box3().setFromObject(m));
+  const box = new THREE.Box3().setFromObject(m);
+  box.kind = kindOf(color);
+  solids.push(box);
 }
-block(0,-0.5,0, 40,1,40, 0x55aa55);          // ground
+block(0,-0.5,0, 90,1,90, 0x55aa55);          // ground
 block(0,0.4,-4, 2,0.8,2, 0x996633);
 block(3,0.8,-6, 2,1.6,2, 0x996633);
 block(0,1.3,-9, 2,2.6,2, 0x888888);
 block(-4,1.5,-5, 1,3,6, 0x888888);
-for (const [x,z] of [[-20,0],[20,0]]) block(x,2,z, 1,4,40, 0x335533);
-for (const z of [-20,20]) block(0,2,z, 40,4,1, 0x335533);
+for (const [x,z] of [[-45,0],[45,0]]) block(x,2,z, 1,4,90, 0x335533);
+for (const z of [-45,45]) block(0,2,z, 90,4,1, 0x335533);
 
 // trees with branches
 for (const [x,z] of [[-8,-8],[8,-10],[-10,6],[9,7],[0,-15],[13,-2]]) {
@@ -69,7 +79,7 @@ const EYE = 1.0, REACH = 1.3;
 const HAND_COLOR = 0x8a8a8a;   // change this to recolor your hands
 const JUMP = 1.35, MAX_SPEED = 9;
 let sized = false, frames = 0;
-renderer.xr.addEventListener('sessionstart', () => { sized = false; frames = 0; body3.position.y = 0; });
+renderer.xr.addEventListener('sessionstart', () => { sized = false; frames = 0; body3.position.y = 0; body3.userData.lift = 0; });
 
 const hands = [0,1].map(i => {
   const grip = renderer.xr.getControllerGrip(i);
@@ -78,14 +88,19 @@ const hands = [0,1].map(i => {
   const mesh = new THREE.Group();
   const skin = new THREE.MeshLambertMaterial({color:HAND_COLOR});
   const part = (geo,x,y,z) => { const m = new THREE.Mesh(geo, skin); m.position.set(x,y,z); mesh.add(m); return m; };
-  part(new THREE.BoxGeometry(0.11,0.045,0.1), 0,0,0);              // palm
-  for (const x of [-0.038,0,0.038]) {                              // three fingers
-    const f = part(new THREE.CapsuleGeometry(0.017,0.075,4,8), x,0,-0.1);
-    f.rotation.x = Math.PI/2;
-  }
-  part(new THREE.CylinderGeometry(0.035,0.045,0.1,10), 0,0,0.09).rotation.x = Math.PI/2; // wrist
+  const orb = (r,x,y,z,sx,sy,sz) => part(new THREE.SphereGeometry(r,14,10), x,y,z).scale.set(sx,sy,sz);
+  orb(0.07, 0,0,0.01, 1,0.55,1.15);          // chubby sole
+  orb(0.045, 0,0,0.085, 1,0.8,1);            // heel
+  [[-0.047,0.026],[0,0.036],[0.047,0.028]].forEach(([x,r]) => {   // three fat uneven toes
+    orb(r, x,0,-0.085, 1,0.85,1.3);
+    const nail = new THREE.Mesh(new THREE.SphereGeometry(r*0.45,8,6), new THREE.MeshLambertMaterial({color:0xfff3c4}));
+    nail.position.set(x, r*0.75, -0.1); nail.scale.y = 0.4; mesh.add(nail);
+  });
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012,10,8), new THREE.MeshBasicMaterial({color:0x0066ff}));
+  dot.position.set(0,0,-0.17);
+  mesh.add(dot);
   scene.add(mesh);
-  const h = {grip, mesh, skin, side:null, anchor:null, normal:new THREE.Vector3(), squeeze:false, climbing:false};
+  const h = {grip, mesh, dot, skin, side:null, anchor:null, normal:new THREE.Vector3(), squeeze:false, climbing:false};
   ctrl.addEventListener('connected', e => h.side = e.data.handedness);
   ctrl.addEventListener('squeezestart', () => h.squeeze = true);
   ctrl.addEventListener('squeezeend', () => { h.squeeze = false; if (h.climbing) { h.climbing = false; h.anchor = null; } });
@@ -106,6 +121,22 @@ function surfacePoint(p, b){
 }
 
 const velocity = new THREE.Vector3();
+let audio;
+renderer.xr.addEventListener('sessionstart', () => { audio ||= new AudioContext(); audio.resume(); });
+// [filter type, pitch, length, loudness]
+const SOUNDS = {grass:['highpass',2500,0.12,0.25], wood:['bandpass',350,0.09,1.6], stone:['bandpass',1400,0.05,1.2],
+  sand:['lowpass',900,0.2,0.5], ice:['bandpass',4500,0.15,1.0], squish:['lowpass',250,0.18,1.4]};
+function playSound(kind){
+  if (!audio || mods['Mute']) return;
+  const [type,freq,len,vol] = SOUNDS[kind];
+  const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate*len), audio.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/d.length, 3);
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = buf; f.type = type; f.frequency.value = freq; f.Q.value = 3; g.gain.value = vol;
+  src.connect(f).connect(g).connect(audio.destination);
+  src.start();
+}
 // bounce pads
 const pads = [[-5,5],[5,-2],[-12,-12]].map(([x,z]) => {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,0.15,24), new THREE.MeshLambertMaterial({color:0xff4fa3}));
@@ -127,7 +158,8 @@ let wasHolding = false;
 
 // ---- testing menu: hold X, touch a button with your right hand ----
 const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'Long Arms':false,
-  'No Clip':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+  'No Clip':false,'Moon Jump':false,'Platforms':false,'Freeze':false,'Bouncy':false,
+  'Tall':false,'Tiny':false,'Disco Sky':false,'Mute':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
@@ -135,7 +167,7 @@ const buttons = Object.keys(mods).map((name,i) => {
   const c = document.createElement('canvas'); c.width = 256; c.height = 80;
   const tex = new THREE.CanvasTexture(c);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.05), new THREE.MeshBasicMaterial({map:tex, side:THREE.DoubleSide}));
-  m.position.set(i%2 ? 0.085 : -0.085, 0.24 - Math.floor(i/2)*0.058, 0);
+  m.position.set(i%2 ? 0.085 : -0.085, 0.56 - Math.floor(i/2)*0.058, 0);
   menu.add(m);
   const b = {name, m, c, tex, touched:false};
   draw(b);
@@ -156,12 +188,12 @@ function updateMenu(dt){
   menu.visible = !!(left && pad('left')?.buttons[4]?.pressed);
   const head = camera.getWorldPosition(new THREE.Vector3());
   if (menu.visible) {
-    menu.position.copy(handPos(left)); menu.position.y += 0.05;
+    menu.position.copy(handPos(left)); menu.position.y -= 0.05;
     menu.lookAt(head);
     menu.updateMatrixWorld(true);
   }
   for (const b of buttons) {
-    const touching = menu.visible && !!right && handPos(right).distanceTo(b.m.getWorldPosition(new THREE.Vector3())) < 0.05;
+    const touching = menu.visible && !!right && right.dot.getWorldPosition(new THREE.Vector3()).distanceTo(b.m.getWorldPosition(new THREE.Vector3())) < 0.04;
     if (touching && !b.touched) {
       if (b.name === 'Go Home') { rig.position.set(0,0,0); velocity.set(0,0,0); }
       else { mods[b.name] = !mods[b.name]; draw(b); }
@@ -170,9 +202,24 @@ function updateMenu(dt){
     b.touched = touching;
   }
   for (const h of hands) {
-    h.mesh.scale.setScalar(mods['Big Hands'] ? 2.5 : 1);
+    h.mesh.scale.setScalar(mods['Big Hands'] ? 2.5 : mods['Long Arms'] ? 1 : 0.65);
     if (mods['Rainbow']) h.skin.color.setHSL((performance.now()/3000)%1, 0.8, 0.5);
     else h.skin.color.set(HAND_COLOR);
+  }
+  const lift = (mods['Tall'] ? 0.8 : 0) - (mods['Tiny'] ? 0.4 : 0);
+  body3.position.y += lift - (body3.userData.lift || 0);
+  body3.userData.lift = lift;
+  if (mods['Disco Sky']) scene.background.setHSL((performance.now()/1500)%1, 0.7, 0.6);
+  for (const h of hands) {
+    if (mods['Platforms'] && h.squeeze && !h.plat && h.grip.visible) {
+      const p = handPos(h); p.y -= 0.12;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.06,0.4), new THREE.MeshLambertMaterial({color:0xbfe9ff}));
+      m.position.copy(p); scene.add(m);
+      const box = new THREE.Box3().setFromObject(m); box.kind = 'ice'; solids.push(box);
+      h.plat = {m, box}; h.climbing = false; h.anchor = null;
+    } else if (h.plat && !h.squeeze) {
+      scene.remove(h.plat.m); solids.splice(solids.indexOf(h.plat.box),1); h.plat = null;
+    }
   }
   const forward = camera.getWorldDirection(new THREE.Vector3());
   // Fly: hold A. Speed: push the left stick.
@@ -206,13 +253,25 @@ for (let i=0;i<14;i++) {
   else { block(x,0.4,z, 0.3,0.8,0.3, 0xf5f0dc); block(x,0.95,z, 1.2,0.35,1.2, 0xd63c3c); }
 }
 
+// sand pit, ice rink, towers, forest, long bridge
+block(25,0.05,0, 12,0.1,12, 0xe3c16f);
+block(-25,0.05,-8, 14,0.1,14, 0xbfe9ff);
+for (let i=0;i<5;i++) block(-30+i*15, 3+i%3, -32, 3,6+(i%3)*2,3, 0x888888);
+for (let i=0;i<30;i++) {
+  const x = -38+(i%10)*8.2, z = 24+Math.floor(i/10)*7+(i%2)*2;
+  block(x,2.5,z, 0.8,5,0.8, 0x6b4423);
+  block(x,5.5,z, 3,1,3, 0x2e7d32);
+}
+for (let i=0;i<12;i++) block(20+i*1.8, 2+Math.sin(i/2), 15, 1.4,0.25,1.6, 0xa0743c);
+for (let i=0;i<8;i++) block(30, 0.5+i*0.6, -20+i*1.6, 2,0.4,1.4, 0xc97b4a);
+
 addEventListener('error', e => document.body.insertAdjacentHTML('afterbegin',
   '<p style="position:fixed;background:#fff;color:#c00">Error: '+e.message+'</p>'));
 
 renderer.setAnimationLoop(() => {
   const dt = THREE.MathUtils.clamp(clock.getDelta(), 0.001, 0.05);
   if (renderer.xr.isPresenting) {
-    if (!sized && ++frames > 20 && camera.position.y > 0.3) { body3.position.y = EYE - camera.position.y; sized = true; }
+    if (!sized && ++frames > 20 && camera.position.y > 0.3) { body3.position.y = EYE - camera.position.y; body3.userData.lift = 0; sized = true; }
     const start = rig.position.clone();
     if (!wasHolding) {
       velocity.y -= (mods['Low Gravity'] ? 3 : 9.8)*dt;
@@ -226,22 +285,30 @@ renderer.setAnimationLoop(() => {
       if (!h.grip.visible) { h.anchor = null; continue; }
       const p = handPos(h);
       const hit = solids.find(x => x.distanceToPoint(p) < 0.08);
-      if (h.squeeze && !h.climbing) {
+      if (h.squeeze && !h.climbing && !mods['Platforms']) {
         if (solids.some(x => x.distanceToPoint(p) < 0.2)) { h.climbing = true; h.anchor = p.clone(); }
       }
       if (!h.climbing) {
         // let go the moment the hand lifts away from the surface
-        if (h.anchor && (p.clone().sub(h.anchor).dot(h.normal) > 0.015 || p.distanceTo(h.anchor) > 0.45)) h.anchor = null;
+        if (h.anchor && (p.clone().sub(h.anchor).dot(h.normal) > 0.006 || p.distanceTo(h.anchor) > 0.3)) h.anchor = null;
         else if (!h.anchor && hit) {
           const inside = hit.containsPoint(p);
           const c = inside ? surfacePoint(p, hit) : hit.clampPoint(p, new THREE.Vector3());
-          const n = inside ? c.clone().sub(p) : p.clone().sub(c);
+          let n = inside ? c.clone().sub(p) : p.clone().sub(c);
+          // use the side the hand came from, so you don't snag on edges or go through thin things
+          if (h.last && !hit.containsPoint(h.last)) {
+            const side = h.last.clone().sub(hit.clampPoint(h.last, new THREE.Vector3()));
+            if (side.lengthSq() > 1e-8) { n = side; c.copy(hit.clampPoint(p, new THREE.Vector3())); 
+              for (const k of ['x','y','z']) if (h.last[k] > hit.max[k]) c[k] = hit.max[k]; else if (h.last[k] < hit.min[k]) c[k] = hit.min[k]; }
+          }
           if (n.lengthSq() > 1e-8) {
             h.normal.copy(n.normalize());
             h.anchor = c.addScaledVector(h.normal, 0.08);
+            playSound(hit.kind);
           }
         }
       }
+      h.last = p.clone();
       if (h.anchor) { push.add(h.anchor.clone().sub(p)); count++; }
     }
     if (count) {
@@ -249,7 +316,10 @@ renderer.setAnimationLoop(() => {
       const v = rig.position.clone().sub(start).divideScalar(dt).multiplyScalar(mods['Super Jump'] ? 2.2 : JUMP).clampLength(0, mods['Super Jump'] ? 16 : MAX_SPEED);
       velocity.lerp(v, 0.5);
     }
+    if (wasHolding && !count && velocity.y > 0.8) velocity.y *= 1.2;   // extra hop on take-off
     wasHolding = count > 0;
+    if (mods['Freeze']) { velocity.set(0,0,0); if (!count) rig.position.copy(start); }
+    if (mods['Moon Jump'] && pad('right')?.buttons[5]?.pressed) velocity.y = 4;
 
     updateMenu(dt);
     // keep body out of the floor and blocks
@@ -269,6 +339,7 @@ renderer.setAnimationLoop(() => {
         if (away.y > 0.7) { velocity.x *= 0.9; velocity.z *= 0.9; }
       }
     }
+    if (mods['Bouncy'] && body.y < 0.35) velocity.y = 6;
     for (const m of pads) {
       if (Math.hypot(body.x-m.position.x, body.z-m.position.z) < 0.9 && body.y < 1) velocity.y = 8;
     }
