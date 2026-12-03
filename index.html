@@ -279,8 +279,10 @@ renderer.setAnimationLoop(() => {
     if (!(rig.position.y > -10) || !Number.isFinite(rig.position.lengthSq() + velocity.lengthSq())) { rig.position.set(0,0,0); velocity.set(0,0,0); }
   }
   rig.updateMatrixWorld(true);
-  for (const h of hands) h.mesh.position.copy(h.anchor && !h.climbing ? h.anchor : handPos(h));
-  if (renderer.xr.isPresenting) h.grip.getWorldQuaternion(h.mesh.quaternion);
+  for (const h of hands) {
+    h.mesh.position.copy(h.anchor && !h.climbing ? h.anchor : handPos(h));
+    if (renderer.xr.isPresenting) h.grip.getWorldQuaternion(h.mesh.quaternion);
+  }
   renderer.render(scene, camera);
 });
 
