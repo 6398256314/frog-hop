@@ -8,6 +8,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {VRButton} from 'three/addons/webxr/VRButton.js';
@@ -141,7 +142,7 @@ const hands = [0,1].map(i => {
 });
 function handPos(h){
   const head = camera.getWorldPosition(new THREE.Vector3());
-  return h.grip.getWorldPosition(new THREE.Vector3()).sub(head).multiplyScalar(mods['Long Arms'] ? 2.2 : REACH).add(head);
+  return h.grip.getWorldPosition(new THREE.Vector3()).sub(head).multiplyScalar(mods['Mega Reach'] ? 4.5 : mods['Long Arms'] ? 2.2 : REACH).add(head);
 }
 
 // push a point out of a box through the nearest face
@@ -170,6 +171,7 @@ function clickSound(){        // soft creamy keyboard "thock"
   thud(230, 1500, 0.06, 0.12, 0.25);
 }
 function thud(pitch, bright, len, vol, grit){
+  if (!audio) return;
   const t = audio.currentTime, rate = audio.sampleRate;
   const buf = audio.createBuffer(1, Math.ceil(rate*len), rate);
   const d = buf.getChannelData(0);
@@ -203,17 +205,20 @@ const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'
   'Tall':false,'Tiny':false,'Disco Sky':false,'Mute':false,
   'Banana Rain':false,'Bubbles':false,'Confetti':false,'Rocket Feet':false,'Giant Monkey':false,
   'Grapple':false,'Dash':false,'Slow Motion':false,'Snowfall':false,'Full Bright':false,'Show Buttons':false,'Hyper Fly':false,'Golden Monkey':false,
-  'Calm Monster':false,'Mega Jump':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+  'Calm Monster':false,'Mega Jump':false,'Sparkles':false,'Big Head':false,'Hover':false,'Block Builder':false,'Paint':false,'Sticky Climb':false,
+  'Aim Teleport':false,'Super Speed':false,'Stun Monster':false,'Find Monster':false,'Fireworks':false,'Meteor Shower':false,
+  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
 const PER_PAGE = 8;
-let page = 0, tier = 'Basic';
-const TIERS = {
-  'Basic':['Fly','Speed','Super Jump','Low Gravity','Long Arms','Big Hands','Rainbow','Night','Platforms','Mute','Go Home','All Off'],
-  'Beta Tester':['Moon Jump','Freeze','Bouncy','Tall','Tiny','Disco Sky','Banana Rain','Bubbles','Confetti','Snowfall','Dash','Slow Motion','All Off'],
-  'Moderator':['No Clip','Grapple','Rocket Feet','Giant Monkey','Full Bright','Show Buttons','Go Home','All Off'],
-  'Owner':['Hyper Fly','Mega Jump','Golden Monkey','Calm Monster','Find All','No Clip','Fly','All Off']
+let page = 0, tier = 'Basic', trollOpen = false, xHeld = false, xTimes = [];
+const TROLLS = ['Launch Friend','Freeze Friend','Bring Friend','Banana Attack','Fart Sound','Fake Growl','Lights Out','Shrink Friend'];
+const TIERS = {     // each level up has stronger powers
+  'Basic':['Low Gravity','Big Hands','Big Head','Rainbow','Sparkles','Bubbles','Confetti','Night','Mute','Go Home','All Off'],
+  'Beta Tester':['Super Jump','Long Arms','Platforms','Block Builder','Paint','Sticky Climb','Hover','Moon Jump','Dash','Bouncy','Tall','Tiny','Slow Motion','Banana Rain','Snowfall','All Off'],
+  'Moderator':['Fly','Speed','Super Speed','No Clip','Grapple','Rocket Feet','Aim Teleport','Freeze','Full Bright','Show Buttons','Find Monster','Stun Monster','Go Home','All Off'],
+  'Owner':['God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
 };
 function setTier(n){
   tier = n; page = 0;
@@ -223,6 +228,9 @@ function setTier(n){
     b.page = i < 0 ? -1 : Math.floor(i/PER_PAGE);
     if (i >= 0) b.m.position.set(i%2 ? 0.085 : -0.085, 0.29 - Math.floor((i%PER_PAGE)/2)*0.058, 0);
     b.m.visible = b.page === 0;
+    const t = TROLLS.indexOf(b.name);
+    b.troll = t >= 0;
+    if (b.troll) { b.m.position.set(0.28, 0.29 - t*0.048, 0); b.m.visible = trollOpen; }
   }
   drawBack();
 }
@@ -283,6 +291,13 @@ function pad(side){
   return [...(renderer.xr.getSession()?.inputSources || [])].find(s => s.handedness === side)?.gamepad;
 }
 function updateMenu(dt){
+  const x = !!pad('left')?.buttons[4]?.pressed;
+  if (x && !xHeld) {
+    const now = performance.now();
+    xTimes = [...xTimes.filter(t => now-t < 2500), now];
+    if (xTimes.length >= 5) { xTimes = []; trollOpen = !trollOpen; setTier(tier); clickSound(); }
+  }
+  xHeld = x;
   const left = hands.find(h => h.side === 'left'), right = hands.find(h => h.side === 'right');
   menu.visible = !sys.visible && !!(left && pad('left')?.buttons[4]?.pressed);
   const head = camera.getWorldPosition(new THREE.Vector3());
@@ -303,7 +318,7 @@ function updateMenu(dt){
       if (b.nav) {
         const total = Math.ceil(TIERS[tier].length / PER_PAGE);
         page = (page + (b.name === 'Next >' ? 1 : total-1)) % total;
-        for (const o of buttons) o.m.visible = o.nav || o.page === page;
+        for (const o of buttons) o.m.visible = o.troll ? trollOpen : o.nav || o.page === page;
         drawBack();
         turned = true;
       }
@@ -319,7 +334,7 @@ function updateMenu(dt){
   }
   if (!near && !turned) locked = false;
   for (const h of hands) {
-    h.mesh.scale.setScalar(mods['Big Hands'] ? 2.5 : mods['Long Arms'] ? 1 : 0.65);
+    h.mesh.scale.setScalar(mods['Giant Paws'] ? 5 : mods['Big Hands'] ? 2.5 : mods['Long Arms'] ? 1 : 0.65);
     if (mods['Rainbow']) h.skin.color.setHSL((performance.now()/3000)%1, 0.8, 0.5);
     else h.skin.color.set(mods['Golden Monkey'] ? 0xffcc22 : HAND_COLOR);
   }
@@ -341,10 +356,10 @@ function updateMenu(dt){
   // Fly: hold A. Speed: push the left stick.
   if ((mods['Fly'] || mods['Hyper Fly']) && pad('right')?.buttons[4]?.pressed) velocity.copy(forward).multiplyScalar(mods['Hyper Fly'] ? 32 : 14);
   const axes = pad('left')?.axes;
-  if (mods['Speed'] && axes && Math.hypot(axes[2],axes[3]) > 0.2) {
+  if ((mods['Speed'] || mods['Super Speed']) && axes && Math.hypot(axes[2],axes[3]) > 0.2) {
     const flat = forward.setY(0).normalize();
     const side = new THREE.Vector3(-flat.z, 0, flat.x);
-    rig.position.addScaledVector(flat, -axes[3]*6*dt).addScaledVector(side, axes[2]*6*dt);
+    rig.position.addScaledVector(flat, -axes[3]*(mods['Super Speed'] ? 18 : 6)*dt).addScaledVector(side, axes[2]*(mods['Super Speed'] ? 18 : 6)*dt);
   }
 }
 
@@ -506,9 +521,9 @@ function updateFun(dt, now){
     m.position.set(head.x + Math.sin(i*12.9)*5, head.y + 4 - t*6, head.z + Math.cos(i*7.7)*5);
     m.rotation.set(now*2+i, now+i, i);
   });
-  fall(bananas, mods['Banana Rain'], 0.25);
-  fall(confetti, mods['Confetti'], 0.18);
-  fall(snow, mods['Snowfall'], 0.1);
+  fall(bananas, eff('Banana Rain'), 0.25);
+  fall(confetti, eff('Confetti'), 0.18);
+  fall(snow, eff('Snowfall'), 0.1);
   for (const h of hands) {
     const trigger = pad(h.side)?.buttons[0]?.pressed;
     const aim = new THREE.Vector3(0,0,-1).applyQuaternion(h.mesh.quaternion);
@@ -652,6 +667,15 @@ function sysButton(label,x,y,w,h,action,color='#4d3385'){
   sys.add(p.m);
   sysButtons.push({m:p.m, action, r:Math.min(w,h)*0.5});
 }
+function ssBadge(x,y){        // "SS" = server sided
+  const p = canvasPlane(0.05,0.032,100,64);
+  round(p.g,0,0,100,64,30,'#22c55e');
+  p.g.fillStyle = '#fff'; p.g.font = 'bold 38px sans-serif'; p.g.textAlign = 'center';
+  p.g.fillText('SS',50,46);
+  p.tex.needsUpdate = true;
+  p.m.position.set(x,y,0.004); p.m.renderOrder = 3;
+  sys.add(p.m);
+}
 function sysPanel(title){
   const p = canvasPlane(0.48,0.64, 480,640);
   round(p.g, 0,0,480,640,40, '#ffd54a');
@@ -673,21 +697,49 @@ function show(name){
   const go = n => () => show(n);
   const back = () => sysButton('Back', 0, -0.325, 0.22, 0.055, go('main'), '#e0663f');
   const row = (label,i,action,color) => sysButton(label, 0, 0.11 - i*0.07, 0.36, 0.058, action, color);
-  sysPanel({main:'PAUSE MENU', settings:'SETTINGS', color:'COLOR & NAME', teleport:'TELEPORT', tiers:'MOD MENUS', owner:'SECRET OWNER MENU', world:'SKY', help:'CONTROLS', quit:'LEAVE VR?'}[name]);
+  sysPanel({main:'PAUSE MENU', settings:'SETTINGS', color:'COLOR & NAME', teleport:'TELEPORT', tiers:'MOD MENUS', owner:'SECRET OWNER MENU', world:'SKY', help:'CONTROLS', quit:'LEAVE VR?', mp:'MULTIPLAYER', cosmetics:'COSMETICS', join:'JOIN FRIEND'}[name]);
   if (name === 'main') {
-    [['Settings','settings'],['Mod Menus','tiers'],['Color & Name','color'],['Teleport','teleport'],['Sky','world'],['Controls','help']]
-      .forEach(([label,to],i) => row(label, i, go(to)));
-    row('Quit', 6, go('quit'), '#b03a2e');
+    [['Multiplayer','mp','#1f9a5a'],['Cosmetics','cosmetics','#8e3fa8'],['Settings','settings'],['Mod Menus','tiers'],['Color & Name','color'],['Teleport','teleport'],['Sky','world'],['Controls','help'],['Quit','quit','#b03a2e']]
+      .forEach(([label,to,color],i) => sysButton(label, 0, 0.125 - i*0.056, 0.36, 0.05, go(to), color));
+    ssBadge(0.145, 0.069);
+  } else if (name === 'cosmetics') {
+    Object.keys(COSMETICS).forEach((slot,i) => row(slot+': '+worn[slot], i, () => {
+      const list = COSMETICS[slot];
+      worn[slot] = list[(list.indexOf(worn[slot])+1) % list.length];
+      dress(); show(name);
+    }));
+    ssBadge(0.145, 0.165);
+    row('SS = your friend sees it', 4, () => {}, '#2a1a4d');
+    back();
+  } else if (name === 'mp') {
+    row(net.status, 0, () => {}, '#222');
+    if (net.peer) {
+      row('Room Code: '+(net.code || '...'), 1, () => {}, '#b8860b');
+      if (net.conn?.open) row('Go To Friend', 2, goToFriend, '#1f9a5a');
+      row('Leave Room', 3, () => leaveRoom('Not connected'), '#b03a2e');
+    } else {
+      row('Host a Room', 1, hostRoom, '#1f9a5a');
+      row('Join a Room', 2, () => { net.typed = ''; show('join'); });
+    }
+    back();
+  } else if (name === 'join') {
+    sysButton('Code: '+(net.typed + '____').slice(0,4), 0, 0.12, 0.36, 0.05, () => {}, '#222');
+    [...CODE_LETTERS].forEach((k,i) =>
+      sysButton(k, -0.15+(i%6)*0.06, 0.05-Math.floor(i/6)*0.057, 0.05, 0.048, () => { if (net.typed.length < 4) net.typed += k; show(name); }));
+    sysButton('Delete', -0.095, -0.24, 0.17, 0.05, () => { net.typed = net.typed.slice(0,-1); show(name); }, '#b03a2e');
+    sysButton('Join', 0.095, -0.24, 0.17, 0.05, () => { if (net.typed.length === 4) joinRoom(net.typed); }, '#1f9a5a');
+    sysButton('Back', 0, -0.325, 0.22, 0.055, go('mp'), '#e0663f');
   } else if (name === 'tiers' || name === 'owner') {
     const list = name === 'owner' ? ['Owner','Basic','Beta Tester','Moderator'] : ['Basic','Beta Tester','Moderator'];
     list.forEach((t,i) => row(t+(tier === t ? '  \u2713' : ''), i, () => { setTier(t); show(name); }, t === 'Owner' ? '#b8860b' : '#4d3385'));
-    row('Then hold X to use', 5, () => {}, '#2a1a4d');
+    row('Then hold X to use', 6, () => {}, '#2a1a4d');
     back();
   } else if (name === 'settings') {
     row('Volume: '+['Off','Low','Medium','High'][volume], 0, () => { volume = (volume+1)%4; save(); show(name); });
     row('Snap Turn: '+(snapTurn ? 'On' : 'Off'), 1, () => { snapTurn = !snapTurn; save(); show(name); });
     row('Fireflies: '+(flies[0].visible ? 'On' : 'Off'), 2, () => { const on = !flies[0].visible; flies.forEach(f => f.visible = on); show(name); });
     row('Name Tag: '+(tag.m.visible ? 'On' : 'Off'), 3, () => { tag.m.visible = !tag.m.visible; show(name); });
+    row('Friend Trolls: '+(allowTrolls ? 'Allowed' : 'Blocked'), 5, () => { allowTrolls = !allowTrolls; show(name); });
     row('Turn All Mods Off', 4, () => { for (const k in mods) mods[k] = false; buttons.forEach(draw); setSky('Sunset'); }, '#b03a2e');
     back();
   } else if (name === 'teleport') {
@@ -891,21 +943,30 @@ function inHole(p){ return p.x > -4 && p.x < 4 && p.z > 182 && p.z < 196; }
   block(4.3,-5,186, 0.6,8.4,8.4, R2);                      // (gap at the bottom leads into the cave)
   block(0,-5,196.3, 8.6,8.4,0.6, R2);
   block(0,-5,181.7, 8.6,8.4,0.6, R2);
-  block(24,-9.5,179, 40,1,38, R);                          // cave floor
-  block(24,-2.6,179, 40,0.8,38, R2);                       // roof
-  block(44.3,-6,179, 0.6,6,38, R2); block(24,-6,159.7, 40,6,0.6, R2); block(24,-6,198.3, 40,6,0.6, R2);
-  block(4.3,-6,175.5, 0.6,6,31, R2); block(4.3,-6,197, 0.6,6,2, R2);
-  for (const [x,z] of [[13,188],[14,172],[23,181],[24,166],[32,190],[33,172],[20,194],[38,182]]) block(x,-6,z, 3,6,3, R);
-  for (let i=0;i<30;i++) {                                 // stalactites and crystals
-    const x = 7+(i*13)%35, z = 162+(i*7)%34;
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.3,1.2,6), new THREE.MeshLambertMaterial({color:R}));
-    spike.position.set(x,-3.6,z); spike.rotation.x = Math.PI; scene.add(spike);
-    if (i%5 === 0) glowBall(scene, 0.1, x,-8.9,z, 0x6a4cff);
+  block(57,-9.5,164, 106,1,68, R);                          // cave floor (x 4..110, z 130..198)
+  block(57,-2.6,164, 106,0.8,68, R2);                       // roof
+  block(110.3,-6,164, 0.6,6,68, R2); block(57,-6,129.7, 106,6,0.6, R2); block(57,-6,198.3, 106,6,0.6, R2);
+  block(4.3,-6,160.5, 0.6,6,61, R2); block(4.3,-6,197, 0.6,6,2, R2);
+  for (let i=0;i<7;i++) for (let j=0;j<4;j++) {             // maze of rock
+    const x = 16+i*14+((i+j)%2)*3, z = 140+j*15+(i%3)*2;
+    if ((i+j)%3 === 0) block(x,-6,z, 2,6,8, R); else if ((i+j)%3 === 1) block(x,-6,z, 8,6,2, R); else block(x,-6,z, 3,6,3, R);
+  }
+  const bone = new THREE.MeshLambertMaterial({color:0xe9e2cf});
+  const put = (geo,mat,x,y,z) => { const m = new THREE.Mesh(geo,mat); m.position.set(x,y,z); scene.add(m); return m; };
+  for (let i=0;i<45;i++) {                                  // stalactites, bones, red crystals
+    const x = 8+(i*23)%100, z = 133+(i*17)%62;
+    put(new THREE.ConeGeometry(0.35,1.4+(i%3)*0.4,6), new THREE.MeshLambertMaterial({color:R}), x,-3.7,z).rotation.x = Math.PI;
+    if (i%3 === 0) { put(new THREE.CylinderGeometry(0.05,0.05,0.8,6), bone, x+1,-8.93,z).rotation.z = Math.PI/2; put(new THREE.SphereGeometry(0.17,8,6), bone, x+1.6,-8.85,z+0.2); }
+    if (i%4 === 0) put(new THREE.ConeGeometry(0.14,0.6,5), new THREE.MeshBasicMaterial({color:0xaa1133}), x-1,-8.7,z);
+  }
+  for (let i=0;i<10;i++) {                                  // eyes watching from the walls
+    const x = 12+i*10;
+    for (const d of [-0.15,0.15]) glowBall(scene,0.05, x+d, -6.5+(i%3)*0.7, i%2 ? 130.1 : 197.9, 0xff3b00);
   }
   for (const x of [-5,5]) block(x,1.5,183, 1.8,3,3, 0x6d6a78);    // rocky entrance
   block(0,3.5,183, 12,1,3, 0x6d6a78);
 }
-const finds = [[43.9,-8.2,163,'x'],[43.9,-8.2,196,'x'],[24,-8.2,160.12,'z'],[15.6,-8.2,172,'x']].map(([x,y,z]) => {
+const finds = [[109.9,-8.2,134,'x'],[109.9,-8.2,194,'x'],[62,-8.2,130.12,'z'],[36,-8.2,197.88,'z']].map(([x,y,z]) => {
   const g = new THREE.Group(); g.position.set(x,y,z); scene.add(g);
   return {g, ball:glowBall(g,0.16, 0,0,0, 0xff2222), done:false};
 });
@@ -917,15 +978,32 @@ function drawCounter(text){
 }
 function foundCount(){ return finds.filter(f => f.done).length; }
 drawCounter('Buttons 0 / 4');
-const monster = new THREE.Group(); monster.position.set(36,-7.8,166); scene.add(monster);
+let stunned = 0;
+const LAIR = new THREE.Vector3(80,-7.8,163);
+const monster = new THREE.Group(); monster.position.copy(LAIR); scene.add(monster);
 {
-  const hide = new THREE.MeshLambertMaterial({color:0x2a1638});
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.9,14,12), hide); body.scale.y = 1.25; monster.add(body);
-  for (const x of [-0.5,0.5]) {
-    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.18,0.7,8), hide); horn.position.set(x,1.2,0); horn.rotation.z = -x; monster.add(horn);
-    glowBall(monster,0.13, x*0.6,0.35,0.82, 0xffee00);
+  const hide = new THREE.MeshLambertMaterial({color:0x1b1210}), skin = new THREE.MeshLambertMaterial({color:0x4a2a28}),
+    tooth = new THREE.MeshBasicMaterial({color:0xe8e0c8});
+  const add = (parent,geo,mat,x,y,z,sx=1,sy=1,sz=1) => { const m = new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.scale.set(sx,sy,sz); parent.add(m); return m; };
+  const ball3 = r => new THREE.SphereGeometry(r,14,10);
+  add(monster,ball3(0.75),hide, 0,0.25,0, 1.35,1.05,0.9);              // huge shoulders
+  add(monster,ball3(0.5),hide, 0,-0.45,-0.15);                          // hips
+  add(monster,ball3(0.42),hide, 0,0.95,0.45);                           // head
+  add(monster,ball3(0.28),skin, 0,0.82,0.76, 1.2,0.85,0.8);             // muzzle
+  add(monster,new THREE.BoxGeometry(0.62,0.13,0.2),hide, 0,1.14,0.76);  // heavy brow
+  add(monster,new THREE.BoxGeometry(0.34,0.12,0.08),new THREE.MeshBasicMaterial({color:0x300000}), 0,0.74,0.99);
+  for (let i=0;i<5;i++) add(monster,new THREE.ConeGeometry(0.028,0.1,6),tooth, -0.13+i*0.065,0.76,1.03).rotation.x = Math.PI;
+  for (const x of [-1,1]) {
+    glowBall(monster,0.055, x*0.14,1.02,0.83, 0xff1100);
+    add(monster,ball3(0.1),skin, x*0.42,1,0.4, 0.5,1,1);
+    const arm = new THREE.Group(); arm.position.set(x*0.92,0.5,0.1); monster.add(arm);
+    add(arm,new THREE.CylinderGeometry(0.2,0.14,1.7,10),hide, x*0.1,-0.8,0.15).rotation.set(-0.15,0,x*0.12);
+    add(arm,ball3(0.22),skin, x*0.2,-1.62,0.3, 1,0.7,1.3);
+    for (let c=-1;c<=1;c++) add(arm,new THREE.ConeGeometry(0.04,0.22,6),tooth, x*0.2+c*0.1,-1.66,0.62).rotation.x = Math.PI/2;
+    add(monster,new THREE.CylinderGeometry(0.2,0.16,0.7,8),hide, x*0.35,-0.85,-0.1);
+    monster.userData['arm'+(x+1)/2] = arm;
   }
-  for (let i=0;i<5;i++) glowBall(monster,0.06, -0.28+i*0.14, -0.2, 0.9, 0xffffff);
+  for (let i=0;i<6;i++) add(monster,new THREE.ConeGeometry(0.1,0.4,6),hide, 0,0.9-i*0.2,-0.6-Math.sin(i*0.6)*0.1).rotation.x = -1.3;
 }
 const torch = new THREE.SpotLight(0xfff1cc, 0, 25, 0.5, 0.4, 0.8);
 scene.add(torch, torch.target);
@@ -940,7 +1018,7 @@ const dark = new THREE.Color(0x000000);
 function updateWorld(dt){
   const head = camera.getWorldPosition(new THREE.Vector3());
   const playing = renderer.xr.isPresenting && sized;
-  const inCave = head.y < 0 && head.x > -4.5 && head.x < 44.5 && head.z > 159 && head.z < 199;
+  const inCave = head.y < 0 && head.x > -4.5 && head.x < 110.5 && head.z > 129 && head.z < 199;
   const depth = inCave ? Math.min(1, -head.y/7) : 0;
   const y = !!pad('left')?.buttons[5]?.pressed;
   if (depth >= 0.99 && !hasLight) { hasLight = true; lightOn = true; }
@@ -953,9 +1031,9 @@ function updateWorld(dt){
   }
   yHeld = y;
   // sky and darkness
-  const choice = SKIES[mods['Night'] ? 'Night' : skyName];
+  const choice = SKIES[eff('Night') ? 'Night' : skyName];
   scene.background.set(choice[0]);
-  if (mods['Disco Sky']) scene.background.setHSL((performance.now()/1500)%1, 0.7, 0.6);
+  if (eff('Disco Sky')) scene.background.setHSL((performance.now()/1500)%1, 0.7, 0.6);
   const shade = mods['Full Bright'] ? 0 : depth;
   scene.background.lerp(dark, shade);
   scene.fog.color.copy(scene.background);
@@ -973,15 +1051,15 @@ function updateWorld(dt){
   // bot
   bot.rotation.y = Math.atan2(head.x-bot.position.x, head.z-bot.position.z);
   bot.position.y = Math.sin(performance.now()/500)*0.04;
-  const poke = playing && hands.some(h => h.grip.visible && h.mesh.position.distanceTo(new THREE.Vector3(0,0.9,-2)) < 0.4);
+  const poke = playing && hands.some(h => h.grip.visible && h.mesh.position.distanceTo(bot.position.clone().add(new THREE.Vector3(0,0.9,0))) < 0.4);
   if (poke && !botTouched) { line = (line+1)%LINES.length; say(LINES[line]); clickSound(); }
   botTouched = poke;
   // cave buttons
   for (const f of finds) {
     const touched = playing && hands.some(h => h.grip.visible && h.mesh.position.distanceTo(f.g.position) < 0.35);
     if (!f.done && (touched || mods['Find All'])) {
-      f.done = true; f.ball.material.color.set(0x22ff66); clickSound();
-      drawCounter(foundCount() === 4 ? 'You found all 4! You win!' : 'Buttons '+foundCount()+' / 4');
+      markFound(f); clickSound();
+      send({t:'find', i:finds.indexOf(f)});
     }
     f.ball.scale.setScalar(mods['Show Buttons'] && !f.done ? 2 : 1);
     f.ball.material.depthTest = !mods['Show Buttons'];
@@ -990,21 +1068,599 @@ function updateWorld(dt){
   const look = camera.getWorldDirection(new THREE.Vector3());
   counter.m.position.copy(head).addScaledVector(look, 1.2); counter.m.position.y += 0.35;
   counter.m.lookAt(head);
-  // monster: chases you in the main cave, goes slower in your flashlight beam
-  const hunting = playing && depth > 0.9 && head.x > 6 && !mods['Calm Monster'] && foundCount() < 4;
-  if (hunting) {
-    const to = new THREE.Vector3(head.x-monster.position.x, 0, head.z-monster.position.z);
-    const dist = to.length();
-    const lit = lightOn && new THREE.Vector3(0,0,-1).applyQuaternion(handle.quaternion).dot(to.clone().normalize().negate()) > 0.85;
-    monster.position.addScaledVector(to.normalize(), (lit ? 0.5 : 1.5)*dt);
-    monster.rotation.y = Math.atan2(to.x, to.z);
-    if (dist < 1.1) {                                     // caught: back to the entrance, buttons reset
-      rig.position.x += -head.x; rig.position.z += 178-head.z; rig.position.y = 0.3; velocity.set(0,0,0);
-      monster.position.set(36,-7.8,166);
-      finds.forEach(f => { f.done = false; f.ball.material.color.set(0xff2222); });
-      drawCounter('Buttons 0 / 4');
+  runMonster(dt, head, playing, depth);
+}
+
+// ---- monster AI: patrols, spots players in front of it, chases, then searches ----
+const ai = {state:'patrol', goal:new THREE.Vector3(60,-7.8,150), memory:0};
+function newGoal(){ ai.goal.set(10+Math.random()*95, -7.8, 134+Math.random()*60); }
+function blocked(x,z){
+  const p = new THREE.Vector3(x,-8,z);
+  return x < 6 || x > 109 || z < 132 || z > 197 || solids.some(b => b.distanceToPoint(p) < 0.7);
+}
+function canSee(p, lit){
+  if (p.y > -5 || p.x < 5) return false;
+  const to = new THREE.Vector3(p.x-monster.position.x, 0, p.z-monster.position.z), d = to.length();
+  if (d < 3) return true;                                              // right next to it
+  if (d > (lit ? 26 : 17)) return false;
+  to.normalize();
+  if (to.x*Math.sin(monster.rotation.y) + to.z*Math.cos(monster.rotation.y) < 0.5) return false;   // behind or beside
+  const eyes = new THREE.Vector3(monster.position.x, -7.5, monster.position.z);
+  const line = new THREE.Ray(eyes, new THREE.Vector3(p.x,-7.5,p.z).sub(eyes).normalize()), hit = new THREE.Vector3();
+  return !solids.some(b => line.intersectBox(b, hit) && hit.distanceTo(eyes) < d);                 // rocks hide you
+}
+function runMonster(dt, head, playing, depth){
+  const inside = playing && depth > 0.9 && head.x > 6;
+  const calm = eff('Calm Monster') || eff('Time Stop') || eff('Pet Monster') || stunned > 0 || foundCount() >= 4;
+  const guest = net.conn?.open && !net.isHost;                         // the host runs the monster for both
+  if (!guest && !calm) {
+    const players = [];
+    if (inside && !mods['God Mode']) players.push({p:head, lit:lightOn});
+    const f = friendState;
+    if (net.conn?.open && f?.hunting && performance.now()-friendHeard < 4000 && !friendMods.has('God Mode'))
+      players.push({p:new THREE.Vector3().fromArray(f.head), lit:f.lit});
+    const seen = players.filter(t => canSee(t.p, t.lit)).sort((m,n) => m.p.distanceTo(monster.position)-n.p.distanceTo(monster.position))[0];
+    if (seen) {
+      if (ai.state !== 'chase') thud(65, 350, 1.2, mods['Mute'] ? 0 : 0.15, 0.5);
+      ai.state = 'chase'; ai.memory = 4; ai.goal.set(seen.p.x, -7.8, seen.p.z);
+    } else if (ai.state === 'chase' && (ai.memory -= dt) <= 0) { ai.state = 'patrol'; newGoal(); }
+    const to = new THREE.Vector3(ai.goal.x-monster.position.x, 0, ai.goal.z-monster.position.z);
+    if (to.length() < 0.6) { if (ai.state === 'patrol') newGoal(); }
+    else {
+      to.normalize();
+      const speed = (ai.state === 'chase' ? 3 : 1.3) * dt, m = monster.position;
+      const nx = m.x + to.x*speed, nz = m.z + to.z*speed;
+      if (!blocked(nx,nz)) { m.x = nx; m.z = nz; }
+      else if (!blocked(nx,m.z) && Math.abs(to.x) > 0.2) m.x = nx;
+      else if (!blocked(m.x,nz) && Math.abs(to.z) > 0.2) m.z = nz;
+      else if (ai.state === 'patrol' || !seen) newGoal();
+      monster.rotation.y = Math.atan2(to.x, to.z);
     }
   }
+  if (inside && !calm && !mods['God Mode'] && Math.hypot(head.x-monster.position.x, head.z-monster.position.z) < 1.4) {
+    rig.position.x += -head.x; rig.position.z += 178-head.z; rig.position.y = 0.3; velocity.set(0,0,0);
+    ai.state = 'patrol'; resetCave(); send({t:'reset'});
+  }
+}
+function markFound(f){
+  f.done = true; f.ball.material.color.set(0x22ff66);
+  drawCounter(foundCount() === 4 ? 'You found all 4! You win!' : 'Buttons '+foundCount()+' / 4');
+}
+function resetCave(){
+  monster.position.copy(LAIR);
+  finds.forEach(f => { f.done = false; f.ball.material.color.set(0xff2222); });
+  drawCounter('Buttons 0 / 4');
+}
+
+// ---- multiplayer for two (PeerJS) ----
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const ROOM_PREFIX = 'monkeyhop-vr-room-';
+let allowTrolls = true;
+const friendMods = new Set(), remote = new Map(), shared = new Map();
+const eff = name => mods[name] || friendMods.has(name);
+const trollTimers = {freeze:0, dark:0, shrink:0, banana:0};
+let nextId = 1, sentSky = 'Sunset', sentStun = 0, sentBolt = 0, lastTroll = 0;
+const net = {peer:null, conn:null, isHost:false, code:'', typed:'', status:'Not connected', timer:0};
+let friendState = null, friendHeard = 0, lastSent = 0;
+
+const friend = new THREE.Group(); friend.visible = false; scene.add(friend);
+const friendFur = new THREE.MeshLambertMaterial({color:0x7a4a2b});
+function copyPart(source, oldMat){
+  const c = source.clone(true);
+  c.traverse(o => { o.layers.set(0); if (o.material === oldMat) o.material = friendFur; });
+  c.visible = true; friend.add(c); return c;
+}
+const friendTorso = copyPart(torso, fur), friendSkull = copyPart(skull, fur);
+const friendHands = hands.map(h => {
+  const c = copyPart(h.mesh, h.skin);
+  c.remove(c.children[h.mesh.children.indexOf(h.dot)]);
+  return c;
+});
+const friendArms = [0,1].map(() => copyPart(arms[0], fur));
+const friendTag = canvasPlane(0.5,0.12,500,120); friend.add(friendTag.m);
+const friendTorch = new THREE.SpotLight(0xfff1cc, 0, 25, 0.5, 0.4, 0.8);
+scene.add(friendTorch, friendTorch.target);
+let friendName = null;
+
+function setStatus(text){
+  net.status = text;
+  if (sys.visible && (screen === 'mp' || screen === 'join')) show('mp');
+}
+function send(msg){ if (net.conn?.open) net.conn.send(msg); }
+function dropFriend(){ for (const id of [...remote.keys()]) removeRemote(id); shared.clear(); friendMods.clear(); net.conn = null; friendState = null; friend.visible = false; friendTorch.intensity = 0; }
+function leaveRoom(text){
+  clearTimeout(net.timer);
+  const peer = net.peer;
+  net.peer = null; net.code = ''; dropFriend();
+  peer?.destroy();
+  setStatus(text);
+}
+function startPeer(id){
+  if (!window.Peer) { setStatus('PeerJS did not load'); return null; }
+  const peer = id ? new Peer(id) : new Peer();
+  net.peer = peer;
+  peer.on('error', e => {
+    if (net.peer !== peer) return;
+    if (e.type === 'unavailable-id') { leaveRoom('Code taken, retrying'); hostRoom(); }
+    else if (e.type === 'peer-unavailable') leaveRoom('Room not found');
+    else if (!net.conn?.open) leaveRoom('Connection failed');
+  });
+  peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) peer.reconnect(); });
+  return peer;
+}
+function hostRoom(){
+  const code = Array.from({length:4}, () => CODE_LETTERS[Math.floor(Math.random()*CODE_LETTERS.length)]).join('');
+  const peer = startPeer(ROOM_PREFIX+code);
+  if (!peer) return;
+  net.isHost = true;
+  setStatus('Starting room...');
+  peer.on('open', () => { if (net.peer === peer) { net.code = code; if (!net.conn) setStatus('Waiting for friend'); } });
+  peer.on('connection', c => {
+    if (net.conn) { c.on('open', () => c.close()); return; }     // room holds two players
+    wire(c);
+  });
+}
+function joinRoom(code){
+  leaveRoom('Joining...');
+  const peer = startPeer();
+  if (!peer) return;
+  net.isHost = false; net.code = code;
+  setStatus('Joining...');
+  peer.on('open', () => { if (net.peer === peer && !net.conn) wire(peer.connect(ROOM_PREFIX+code, {reliable:true, serialization:'json'})); });
+  net.timer = setTimeout(() => { if (net.peer === peer && !net.conn?.open) leaveRoom('Could not connect'); }, 20000);
+}
+function wire(c){
+  net.conn = c;
+  c.on('open', () => {
+    if (net.conn !== c) return;
+    clearTimeout(net.timer);
+    shared.clear(); sentSky = 'Sunset';
+    finds.forEach((f,i) => { if (f.done) send({t:'find', i}); });
+    setStatus('Friend connected!');
+    clickSound();
+  });
+  c.on('data', m => onData(c, m));
+  const gone = () => {
+    if (net.conn !== c) return;
+    if (net.isHost) { dropFriend(); setStatus('Friend left. Waiting'); }
+    else leaveRoom('Disconnected');
+  };
+  c.on('close', gone);
+  c.on('error', gone);
+}
+function onData(c, m){
+  if (net.conn !== c || !m) return;
+  if (m.t === 'pose') {
+    friendState = m; friendHeard = performance.now();
+    friendMods.clear(); (m.on || []).forEach(k => friendMods.add(k));
+    if (!net.isHost && m.monster) { monster.position.fromArray(m.monster); monster.rotation.y = m.turn; }
+  }
+  else if (m.t === 'find' && finds[m.i] && !finds[m.i].done) markFound(finds[m.i]);
+  else if (m.t === 'reset') resetCave();
+  else if (m.t === 'add') addRemote(m);
+  else if (m.t === 'del') removeRemote(m.id);
+  else if (m.t === 'sky' && SKIES[m.n]) { skyName = sentSky = m.n; }
+  else if (m.t === 'stun') stunned = sentStun = Math.min(8, m.s);
+  else if (m.t === 'bolt') { bolt.position.fromArray(m.p); boltTime = sentBolt = 0.2; }
+  else if (m.t === 'troll') trolled(m);
+}
+function addRemote(m){
+  if (remote.has(m.id) || remote.size > 300) return;
+  const geo = m.k === 'block' ? new THREE.BoxGeometry(0.6,0.6,0.6) : m.k === 'plat' ? new THREE.BoxGeometry(0.4,0.06,0.4)
+    : new THREE.SphereGeometry(m.k === 'fire' ? 0.15 : 0.025,8,6);
+  const solid = m.k === 'block' || m.k === 'plat';
+  const mesh = new THREE.Mesh(geo, solid ? new THREE.MeshLambertMaterial({color:m.c}) : new THREE.MeshBasicMaterial({color:m.c}));
+  mesh.position.fromArray(m.p); owner.add(mesh);
+  const item = {mesh, v:m.v && new THREE.Vector3().fromArray(m.v), life:m.v ? 3 : Infinity};
+  if (solid) { item.box = new THREE.Box3().setFromObject(mesh); item.box.kind = m.k === 'plat' ? 'silent' : 'wood'; solids.push(item.box); }
+  remote.set(m.id, item);
+}
+function removeRemote(id){
+  const item = remote.get(id);
+  if (!item) return;
+  owner.remove(item.mesh);
+  if (item.box) solids.splice(solids.indexOf(item.box),1);
+  remote.delete(id);
+}
+// tell the friend about anything new or gone on this side
+function syncObjects(){
+  const live = new Map();
+  builds.forEach(b => live.set(b.m, 'block'));
+  paint.forEach(m => live.set(m, 'paint'));
+  hands.forEach(h => h.plat && live.set(h.plat.m, 'plat'));
+  shots.forEach(m => live.set(m, 'fire'));
+  for (const [mesh,kind] of live) if (!shared.has(mesh)) {
+    const id = (net.isHost ? 'h' : 'g') + nextId++;
+    shared.set(mesh, id);
+    send({t:'add', id, k:kind, p:mesh.position.toArray(), c:mesh.material.color.getHex(), v:kind === 'fire' ? mesh.userData.v.toArray() : null});
+  }
+  for (const [mesh,id] of shared) if (!live.has(mesh)) { shared.delete(mesh); send({t:'del', id}); }
+}
+function trolled(m){
+  const now = performance.now();
+  if (!allowTrolls || now - lastTroll < 1500) return;
+  lastTroll = now;
+  if (m.k === 'Launch Friend') { velocity.set(0,12,0); for (const h of hands) { h.anchor = null; h.climbing = false; } wasHolding = false; }
+  else if (m.k === 'Freeze Friend') trollTimers.freeze = 3;
+  else if (m.k === 'Lights Out') trollTimers.dark = 4;
+  else if (m.k === 'Shrink Friend') trollTimers.shrink = 8;
+  else if (m.k === 'Banana Attack') trollTimers.banana = 8;
+  else if (m.k === 'Fart Sound') thud(85, 500, 0.6, mods['Mute'] ? 0 : 0.2, 0.45);
+  else if (m.k === 'Fake Growl') thud(60, 300, 1.2, mods['Mute'] ? 0 : 0.18, 0.5);
+  else if (m.k === 'Bring Friend' && Array.isArray(m.p)) {
+    const head = camera.getWorldPosition(new THREE.Vector3());
+    rig.position.x += m.p[0]-head.x+0.8; rig.position.z += m.p[2]-head.z; rig.position.y += m.p[1]-head.y+0.3; velocity.set(0,0,0);
+  }
+}
+// the friend's personal effects, drawn around their monkey
+const theirs = new THREE.Group(); scene.add(theirs);
+const ringShape = (r,tube,color,arc) => new THREE.Mesh(new THREE.TorusGeometry(r,tube,6,30,arc), new THREE.MeshBasicMaterial({color}));
+const theirHalo = Array.from({length:8}, () => ringShape(0.12,0.035,0xffe135,2.2));
+const theirRings = [0xff2266,0x33ddff,0xffdd33].map(c => ringShape(0.7,0.015,c));
+const theirWings = [-1,1].map(x => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.35,1,3), new THREE.MeshBasicMaterial({color:0xffd54a, side:THREE.DoubleSide})); m.userData.x = x; return m; });
+const theirHole = new THREE.Mesh(new THREE.SphereGeometry(0.5,12,10), new THREE.MeshBasicMaterial({color:0x000000}));
+const theirSparks = Array.from({length:16}, (_,i) => new THREE.Mesh(new THREE.SphereGeometry(0.018,6,4), new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(i/16,1,0.6)})));
+theirs.add(...theirHalo, ...theirRings, ...theirWings, theirHole, ...theirSparks);
+function updateShared(dt){
+  const now = performance.now()/1000;
+  if (net.conn?.open) {
+    syncObjects();
+    if (skyName !== sentSky) { sentSky = skyName; send({t:'sky', n:skyName}); }
+    if (stunned > sentStun + 0.5) send({t:'stun', s:stunned});
+    sentStun = stunned;
+    if (boltTime > sentBolt + 0.05) send({t:'bolt', p:bolt.position.toArray()});
+    sentBolt = boltTime;
+  }
+  for (const k of TROLLS) if (mods[k]) {                 // troll buttons fire once, then switch off
+    mods[k] = false; buttons.forEach(draw);
+    send({t:'troll', k, p:camera.getWorldPosition(new THREE.Vector3()).toArray()});
+  }
+  for (const [id,item] of remote) if (item.v) {
+    item.mesh.position.addScaledVector(item.v, dt);
+    if ((item.life -= dt) <= 0) removeRemote(id);
+  }
+  const t = trollTimers;
+  if (t.freeze > 0) { t.freeze -= dt; velocity.set(0,0,0); }
+  if (t.dark > 0) { t.dark -= dt; hemi.intensity = 0.15; sun.intensity = 0; scene.background.set(0x000000); scene.fog.color.set(0x000000); }
+  if (t.banana > 0) {
+    t.banana -= dt;
+    const head = camera.getWorldPosition(new THREE.Vector3());
+    bananas.forEach((m,i) => { const k = (now*0.8 + i/40)%1; m.visible = t.banana > 0; m.position.set(head.x+Math.sin(i*12)*1.5, head.y+2-k*3, head.z+Math.cos(i*7)*1.5); });
+  }
+  if (t.shrink > 0) { t.shrink -= dt; torso.scale.setScalar(0.4); skull.scale.setScalar(0.4); hands.forEach(h => h.mesh.scale.setScalar(0.3)); }
+  const at = friendSkull.position, here = friend.visible;
+  theirHalo.forEach((m,i) => { const a = now*2+i*0.785; m.visible = here && friendMods.has('Banana Halo'); m.position.set(at.x+Math.cos(a)*0.9, at.y+0.25, at.z+Math.sin(a)*0.9); m.rotation.set(a,a,0); });
+  theirRings.forEach((m,i) => { m.visible = here && friendMods.has('Power Rings'); m.position.copy(at); m.position.y -= 0.5; m.rotation.set(now*(i+1), now*0.7+i, 0); });
+  theirWings.forEach(w => { const x = w.userData.x, yaw = friendTorso.rotation.y; w.visible = here && friendMods.has('Wings');
+    w.position.set(x*0.55,0.15,0.2).applyAxisAngle(new THREE.Vector3(0,1,0), yaw).add(friendTorso.position); w.rotation.set(0, yaw+x*Math.sin(now*6)*0.6, -x*Math.PI/2); });
+  theirHole.visible = here && friendMods.has('Black Hole'); theirHole.position.set(at.x, at.y+3, at.z);
+  theirSparks.forEach((m,i) => { const k = (now+i/16)%1, h = friendHands[i%2]; m.visible = here && friendMods.has('Sparkles');
+    m.position.copy(h.position); m.position.x += Math.sin(i*9)*0.15*k; m.position.y += Math.cos(i*5)*0.15*k; });
+}
+function goToFriend(){
+  if (!friendState) return;
+  const head = camera.getWorldPosition(new THREE.Vector3()), p = friendState.head;
+  rig.position.x += p[0]-head.x; rig.position.z += p[2]-head.z; rig.position.y += p[1]-head.y+0.3;
+  velocity.set(0,0,0);
+  for (const h of hands) { h.anchor = null; h.last = null; h.climbing = false; }
+  sys.visible = false;
+}
+function updateNet(dt){
+  const now = performance.now();
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  if (net.conn?.open && now - lastSent > 50) {          // 20 updates a second
+    lastSent = now;
+    send({t:'pose', wear:worn, on:Object.keys(mods).filter(k => mods[k]), head:head.toArray(), look:skull.quaternion.toArray(),
+      body:torso.position.toArray(), yaw:torso.rotation.y, size:torso.scale.x,
+      hands:hands.map(h => ({p:h.mesh.position.toArray(), q:h.mesh.quaternion.toArray(), s:h.mesh.scale.x, on:h.grip.visible, side:h.side})),
+      color:fur.color.getHex(), name:playerName,
+      hunting:renderer.xr.isPresenting && sized && head.y < -6.3 && head.x > 6 && head.x < 110.5 && head.z > 129 && head.z < 199,
+      lit:lightOn, torch:handle.quaternion.toArray(), torchPos:handle.position.toArray(),
+      monster:net.isHost ? monster.position.toArray() : null, turn:monster.rotation.y});
+  }
+  const f = friendState;
+  const live = !!f && now - friendHeard < 4000;
+  const appeared = live && !friend.visible;
+  friend.visible = live;
+  friendTorch.intensity = live && f.lit ? 25 : 0;
+  if (!live) return;
+  const k = appeared ? 1 : Math.min(1, dt*18);        // smooth between updates
+  const move = (o,p,q) => {
+    o.position.lerp(new THREE.Vector3().fromArray(p), k);
+    if (q) o.quaternion.slerp(new THREE.Quaternion().fromArray(q), k);
+  };
+  move(friendSkull, f.head, f.look);
+  move(friendTorso, f.body);
+  friendTorso.rotation.set(0, f.yaw, 0);
+  friendTorso.scale.setScalar(f.size); friendSkull.scale.setScalar(f.size);
+  friendFur.color.setHex(f.color);
+  f.hands.forEach((h,i) => {
+    const m = friendHands[i];
+    m.visible = friendArms[i].visible = h.on;
+    move(m, h.p, h.q); m.scale.setScalar(h.s);
+    const shoulder = new THREE.Vector3((h.side === 'left' ? -1 : 1)*0.15, 0.08, 0).applyAxisAngle(new THREE.Vector3(0,1,0), f.yaw).add(friendTorso.position);
+    const dir = m.position.clone().sub(shoulder);
+    friendArms[i].position.copy(shoulder).addScaledVector(dir, 0.5);
+    friendArms[i].scale.set(1, Math.max(0.01, dir.length()), 1);
+    friendArms[i].quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize());
+  });
+  if (friendName !== f.name) {
+    friendName = f.name;
+    const g = friendTag.g; g.clearRect(0,0,500,120);
+    g.fillStyle = '#fff'; g.font = 'bold 70px sans-serif'; g.textAlign = 'center';
+    g.fillText(String(f.name).slice(0,10), 250, 85, 480); friendTag.tex.needsUpdate = true;
+  }
+  friendTag.m.position.copy(friendSkull.position); friendTag.m.position.y += 0.32*f.size;
+  friendTag.m.lookAt(head);
+  friendTorch.position.fromArray(f.torchPos);
+  friendTorch.target.position.set(0,0,-3).applyQuaternion(new THREE.Quaternion().fromArray(f.torch)).add(friendTorch.position);
+}
+addEventListener('pagehide', () => net.peer?.destroy());
+
+// ---- extra powers ----
+const extra = new THREE.Group(); scene.add(extra);           // things that move, kept out of the merge
+function dots(n,r,colorFor){
+  return Array.from({length:n}, (_,i) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r,6,4), new THREE.MeshBasicMaterial({color:colorFor(i), fog:false}));
+    m.visible = false; extra.add(m); return m;
+  });
+}
+const rainbowColor = (i,n) => new THREE.Color().setHSL(i/n,1,0.6);
+const sparkle = dots(30, 0.015, i => rainbowColor(i,30));
+const works = dots(90, 0.25, i => rainbowColor(Math.floor(i/30),3));
+const meteors = dots(15, 0.6, () => 0xff6a1f);
+const halo = Array.from({length:10}, () => {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(0.12,0.035,8,12,2.2), new THREE.MeshBasicMaterial({color:0xffe135}));
+  extra.add(m); return m;
+});
+const clones = Array.from({length:4}, () => {
+  const g = new THREE.Group(); g.add(torso.clone(), skull.clone()); extra.add(g);
+  g.children[0].position.set(0,0.5,0); g.children[0].rotation.set(0,0,0);
+  g.children[1].position.set(0,0.82,0); g.children[1].quaternion.identity();
+  g.children[1].traverse(o => o.layers.set(0));
+  return g;
+});
+const builds = [], paint = [], triggerWas = {};
+const findMark = new THREE.Mesh(new THREE.ConeGeometry(0.5,1.2,8), new THREE.MeshBasicMaterial({color:0xff2222, depthTest:false, transparent:true}));
+findMark.rotation.x = Math.PI; findMark.renderOrder = 5; extra.add(findMark);
+const ray = new THREE.Ray();
+function updateExtra(dt){
+  const now = performance.now()/1000;
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  for (const h of hands) {
+    const trigger = !!pad(h.side)?.buttons[0]?.pressed;
+    const click = trigger && !triggerWas[h.side];
+    triggerWas[h.side] = trigger;
+    if (!h.grip.visible || menu.visible || sys.visible) continue;
+    const aim = new THREE.Vector3(0,0,-1).applyQuaternion(h.mesh.quaternion);
+    if (mods['Block Builder'] && click) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6), new THREE.MeshLambertMaterial({color:rainbowColor(builds.length%12,12)}));
+      m.position.copy(h.mesh.position).addScaledVector(aim, 0.8); extra.add(m);
+      const box = new THREE.Box3().setFromObject(m); box.kind = 'wood'; solids.push(box);
+      builds.push({m, box});
+      if (builds.length > 30) { const old = builds.shift(); extra.remove(old.m); solids.splice(solids.indexOf(old.box),1); }
+    }
+    if (mods['Paint'] && trigger && (!paint.length || paint[paint.length-1].position.distanceTo(h.mesh.position) > 0.04)) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.025,6,4), new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL((now/4)%1,1,0.6)}));
+      m.position.copy(h.mesh.position).addScaledVector(aim, 0.18); extra.add(m); paint.push(m);
+      if (paint.length > 200) extra.remove(paint.shift());
+    }
+    if (mods['Aim Teleport'] && click) {
+      ray.set(h.mesh.position, aim);
+      let best = null;
+      for (const b of solids) {
+        const p = ray.intersectBox(b, new THREE.Vector3());
+        if (p && p.distanceTo(head) < 80 && (!best || p.distanceTo(head) < best.distanceTo(head))) best = p;
+      }
+      if (best) {
+        best.addScaledVector(aim, -0.5);
+        rig.position.x += best.x-head.x; rig.position.z += best.z-head.z; rig.position.y = best.y; velocity.set(0,0,0);
+        for (const o of hands) { o.anchor = null; o.last = null; o.climbing = false; }
+      }
+    }
+  }
+  if (!mods['Block Builder']) while (builds.length) { const old = builds.pop(); extra.remove(old.m); solids.splice(solids.indexOf(old.box),1); }
+  if (!mods['Paint']) while (paint.length) extra.remove(paint.pop());
+  if (mods['Sticky Climb']) for (const h of hands) {          // touch any surface to hang on, no grip needed
+    if (h.anchor && h.last && velocity.y < 0) velocity.set(0,0,0);
+  }
+  if (mods['Hover'] && !wasHolding) velocity.y = 0;
+  sparkle.forEach((m,i) => {
+    const h = hands[i%2], t = (now*1.5 + i/30) % 1;
+    m.visible = mods['Sparkles'] && h.grip.visible;
+    m.position.copy(h.mesh.position); m.position.x += Math.sin(i*9)*0.15*t; m.position.y += Math.cos(i*5)*0.15*t; m.position.z += Math.sin(i*3)*0.15*t;
+  });
+  works.forEach((m,i) => {
+    const burst = Math.floor(i/30), t = (now*0.5 + burst/3) % 1, a = i*2.4, b = Math.acos(1 - 2*((i%30)+0.5)/30);
+    m.visible = eff('Fireworks');
+    m.position.set(head.x + (burst-1)*18 + Math.sin(b)*Math.cos(a)*t*8, head.y + 18 + Math.cos(b)*t*8 - t*t*4, head.z - 25 + Math.sin(b)*Math.sin(a)*t*8);
+    m.scale.setScalar(Math.max(0.05, 1-t));
+  });
+  meteors.forEach((m,i) => {
+    const t = (now*0.3 + i/15) % 1;
+    m.visible = eff('Meteor Shower');
+    m.position.set(head.x + Math.sin(i*12)*30 + t*10, 40 - t*40, head.z + Math.cos(i*7)*30);
+  });
+  halo.forEach((m,i) => {
+    const a = now*2 + i/10*Math.PI*2;
+    m.visible = mods['Banana Halo'];
+    m.position.set(head.x + Math.cos(a)*0.9, head.y + 0.25, head.z + Math.sin(a)*0.9); m.rotation.set(a, a, 0);
+  });
+  clones.forEach((g,i) => {
+    const a = i*Math.PI/2 + now*0.5;
+    g.visible = mods['Monkey Clones'];
+    g.position.set(head.x + Math.cos(a)*2, head.y - 1 + Math.abs(Math.sin(now*4+i))*0.3, head.z + Math.sin(a)*2);
+    g.rotation.y = Math.atan2(g.position.x-head.x, g.position.z-head.z);
+  });
+  skull.scale.setScalar(mods['Giant Monkey'] || mods['Big Head'] ? 2 : 1);
+  hemi.color.set(0xffffff);
+  if (eff('Rainbow World')) hemi.color.setHSL((now/5)%1, 0.9, 0.6);
+  if (mods['Bring Bot']) bot.position.set(head.x + 1, head.y - 1.1, head.z - 1);
+  else { bot.position.x = 0; bot.position.z = -2; }
+  findMark.visible = mods['Find Monster'];
+  findMark.position.copy(monster.position); findMark.position.y += 2.4;
+}
+
+// ---- owner powers ----
+const owner = new THREE.Group(); scene.add(owner);
+const shots = [], gems = dots(60, 0.07, i => rainbowColor(i%6,6));
+const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.2,40,6), new THREE.MeshBasicMaterial({color:0xbfe6ff, fog:false}));
+const wave = new THREE.Mesh(new THREE.TorusGeometry(1,0.05,8,40), new THREE.MeshBasicMaterial({color:0x66ffee}));
+const hole = new THREE.Mesh(new THREE.SphereGeometry(0.5,16,12), new THREE.MeshBasicMaterial({color:0x000000}));
+const rings = [0xff2266,0x33ddff,0xffdd33].map(c => new THREE.Mesh(new THREE.TorusGeometry(0.7,0.015,6,40), new THREE.MeshBasicMaterial({color:c})));
+const aurora = Array.from({length:12}, (_,i) => new THREE.Mesh(new THREE.PlaneGeometry(14,8), new THREE.MeshBasicMaterial({color:rainbowColor(i,24).offsetHSL(0.35,0,0), transparent:true, opacity:0.35, side:THREE.DoubleSide, fog:false})));
+const wings = [-1,1].map(x => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.35,1,3), new THREE.MeshBasicMaterial({color:0xffd54a, side:THREE.DoubleSide})); m.userData.x = x; return m; });
+owner.add(bolt, wave, hole, ...rings, ...aurora, ...wings);
+let boltTime = 0, waveTime = 0;
+const fired = {};
+function updateOwner(dt){
+  const now = performance.now()/1000;
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  boltTime -= dt; waveTime = mods['Shockwave'] ? (waveTime+dt)%1.5 : 0;
+  const near = p => Math.hypot(p.x-monster.position.x, p.z-monster.position.z);
+  for (const h of hands) {
+    const trigger = !!pad(h.side)?.buttons[0]?.pressed, click = trigger && !fired[h.side];
+    fired[h.side] = trigger;
+    if (!click || !h.grip.visible || menu.visible || sys.visible) continue;
+    const aim = new THREE.Vector3(0,0,-1).applyQuaternion(h.mesh.quaternion);
+    if (mods['Fireballs'] && shots.length < 20) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8), new THREE.MeshBasicMaterial({color:0xff7a00}));
+      m.position.copy(h.mesh.position); m.userData = {v:aim.clone().multiplyScalar(20), life:3}; owner.add(m); shots.push(m);
+    }
+    if (mods['Lightning']) {
+      const spot = h.mesh.position.clone().addScaledVector(aim, 8);
+      bolt.position.set(spot.x, spot.y+19, spot.z); boltTime = 0.2; thud(70, 900, 0.5, 0.15, 0.8);
+      if (near(spot) < 4) stunned = 6;
+    }
+  }
+  for (let i=shots.length-1;i>=0;i--) {
+    const m = shots[i];
+    m.position.addScaledVector(m.userData.v, dt); m.userData.life -= dt;
+    if (m.position.distanceTo(monster.position) < 1.5) { stunned = 6; m.userData.life = 0; }
+    if (m.userData.life <= 0) { owner.remove(m); shots.splice(i,1); }
+  }
+  bolt.visible = boltTime > 0;
+  wave.visible = mods['Shockwave']; wave.position.set(head.x, head.y-0.8, head.z); wave.rotation.x = Math.PI/2; wave.scale.setScalar(1+waveTime*10);
+  if (mods['Shockwave'] && near(head) < 10) stunned = 2;
+  hole.visible = mods['Black Hole']; hole.position.set(head.x, head.y+3, head.z-5); hole.scale.setScalar(1+Math.sin(now*6)*0.15);
+  gems.forEach((m,i) => {
+    const t = (now*0.3 + i/60)%1;
+    m.visible = eff('Gem Rain') || mods['Black Hole'];
+    if (mods['Black Hole']) m.position.set(Math.cos(i+now*3)*(1-t)*4, Math.sin(i*3)*(1-t)*2, Math.sin(i+now*3)*(1-t)*4).add(hole.position);
+    else m.position.set(head.x+Math.sin(i*12)*6, head.y+4-t*6, head.z+Math.cos(i*7)*6);
+  });
+  rings.forEach((r,i) => { r.visible = mods['Power Rings']; r.position.set(head.x, head.y-0.5, head.z); r.rotation.set(now*(i+1), now*0.7+i, 0); });
+  aurora.forEach((a,i) => { a.visible = eff('Aurora'); a.position.set(head.x-66+i*12, head.y+22+Math.sin(now+i)*2, head.z-35); a.rotation.y = Math.sin(now*0.5+i)*0.5; });
+  wings.forEach(w => {
+    const x = w.userData.x;
+    w.visible = mods['Wings'];
+    w.position.set(x*0.55,0.15,0.2).applyAxisAngle(new THREE.Vector3(0,1,0), torso.rotation.y).add(torso.position);
+    w.rotation.set(0, torso.rotation.y + x*Math.sin(now*6)*0.6, -x*Math.PI/2);
+  });
+  // Wings: slow fall. Sky Lift: right stick up and down. Wall Walk: climb by touching.
+  if (mods['Wings'] && velocity.y < -1.5) velocity.y = -1.5;
+  const stick = pad('right')?.axes[3] || 0;
+  if (mods['Sky Lift'] && Math.abs(stick) > 0.3) { rig.position.y -= stick*10*dt; velocity.set(0,0,0); }
+  if (mods['Wall Walk'] && wasHolding) velocity.y = Math.max(velocity.y, 1.5);
+  const axes = pad('left')?.axes;
+  if (mods['Sonic Speed'] && axes && Math.hypot(axes[2],axes[3]) > 0.2) {
+    const f = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    rig.position.addScaledVector(f, -axes[3]*40*dt).addScaledVector(new THREE.Vector3(-f.z,0,f.x), axes[2]*40*dt);
+  }
+  if (mods['Banish Monster']) monster.position.copy(LAIR);
+  monster.visible = !mods['Banish Monster'];
+  if (mods['Pet Monster'] && near(head) > 3 && head.y < -6) monster.position.lerp(new THREE.Vector3(head.x-2,-7.8,head.z-2), Math.min(1,dt));
+  if (mods['Auto Win']) finds.forEach(f => { if (!f.done) { markFound(f); send({t:'find', i:finds.indexOf(f)}); } });
+}
+// ---- cave dread: stomping ape, heartbeat and growls ----
+let beat = 0, growl = 4, step = 0;
+function updateDread(dt){
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  step += dt*7;
+  const calm = mods['Calm Monster'] || mods['Time Stop'] || stunned > 0;
+  const swing = calm ? 0 : Math.sin(step)*0.45;
+  monster.userData.arm0.rotation.x = swing; monster.userData.arm1.rotation.x = -swing;
+  if (stunned > 0) stunned -= dt;
+  if (!renderer.xr.isPresenting || head.y > -5) return;
+  const d = head.distanceTo(monster.position);
+  beat -= dt; growl -= dt;
+  if (beat <= 0 && d < 25 && monster.visible) { thud(55, 200, 0.14, 0.25*(volume ? 1 : 0), 0.05); beat = Math.max(0.35, d/25); }
+  if (growl <= 0) { thud(d < 20 ? 65 : 420, d < 20 ? 300 : 2000, d < 20 ? 1.1 : 0.12, mods['Mute'] ? 0 : 0.12, d < 20 ? 0.5 : 0.1); growl = 3+Math.random()*5; }
+}
+
+// ---- much cosier houses ----
+{
+  const D = 0x6b4423, F = 0xa0743c;
+  const plant = (x,y,z) => { block(x,y+0.2,z, 0.35,0.4,0.35, 0xc97b4a); glowBall(scene,0.25, x,y+0.6,z, 0x3d8f45); };
+  const frame = (x,y,z,c) => { block(x,y,z, 1,0.8,0.06, D); block(x,y,z+0.04, 0.8,0.6,0.02, c); };
+  for (let i=0;i<6;i++) {                                    // village houses
+    const x = 90+(i%3)*24, z = -30+Math.floor(i/3)*46;
+    block(x-3.9,1.1,z+1, 0.6,2.2,1.8, D);                    // bookshelf
+    for (let b=0;b<9;b++) block(x-3.55, 0.5+Math.floor(b/3)*0.65, z+0.5+(b%3)*0.5, 0.1,0.45,0.3, [0xb03a2e,0x2f6f8f,0xffd54a][(b+i)%3]);
+    block(x+3.6,0.4,z+1.2, 1,0.8,2.4, 0x7a4a9a); block(x+4,1,z+1.2, 0.3,0.8,2.4, 0x7a4a9a);   // sofa
+    block(x,0.55,z-3.9, 1.8,1.1,0.6, 0x888888);              // fireplace
+    for (let f=0;f<3;f++) glowBall(scene,0.15, x-0.35+f*0.35,0.45,z-3.55, f%2 ? 0xffc400 : 0xff7a00);
+    for (const a of [-1.2,1.2]) block(x+2.6+a,0.3,z-2.6, 0.6,0.6,0.6, F);
+    frame(x-2,2.4,z-4.2, 0x3399ff); frame(x+2,2.4,z-4.2, 0xff8c1a);
+    plant(x-3.8,0,z+3.8); plant(x+3.8,0,z+3.8);
+  }
+  const X = -100, Z = 135;                                   // spawn cabin
+  frame(X-2.2,2.4,Z-6.75, 0x3ccf7a); frame(X+2.2,2.4,Z-6.75, 0xff6fb5);
+  for (const [a,b] of [[-8.3,6.3],[8.3,6.3],[-2.8,6.3],[2.8,6.3],[-8.3,-0.5]]) plant(X+a,0,Z+b);
+  block(X+2.4,0.35,Z+2.5, 0.9,0.7,1.8, 0x3f6fb5); block(X-2.4,0.35,Z+3, 0.8,0.7,0.8, 0xd63c3c);      // armchairs
+  block(X-2.8,1,Z-6.3, 0.7,2,0.7, D); glowBall(scene,0.2, X-2.8,2.2,Z-6.3, 0xffe9a8);                 // floor lamp
+  block(X-7,0.5,Z+4.5, 2.4,0.15,1, F); block(X-7,0.8,Z+4.5, 0.6,0.45,0.1, 0x222222);                  // desk and screen
+  block(X-5.2,0.4,Z+6, 1,0.8,0.7, 0xb03a2e);                                                          // toy chest
+  block(X+8.4,1.2,Z+1, 0.8,2.4,1.2, 0xeeeeee);                                                        // fridge
+  block(X+8.3,2.7,Z-3, 0.8,0.8,5, F);                                                                 // cupboards
+  for (let p=0;p<6;p++) glowBall(scene,0.1, X+8.3,1.35,Z-5+p*0.7, [0xd63c3c,0xffd54a,0x3ccf7a][p%3]);  // fruit
+  for (let p=-8;p<=8;p++) glowBall(scene,0.07, X+p,3.85,Z+6.7, p%2 ? 0xffd27f : 0x8fe9ff);
+  const TX = -55, TZ = -55;                                   // treehouse
+  plant(TX+3.4,4.3,TZ+3.2); plant(TX-3.4,4.3,TZ+3.2);
+  block(TX+3.4,5,TZ+0.5, 0.6,1.4,1.8, D);
+  for (let b=0;b<5;b++) block(TX+3.05,5.2,TZ-0.2+b*0.35, 0.1,0.45,0.22, [0x3ccf7a,0xffd54a][b%2]);
+  block(TX-2,4.55,TZ+1.5, 1,0.5,1, 0xff8c1a); block(TX+1.5,4.55,TZ+1.8, 0.9,0.5,0.9, 0x3399ff);
+}
+
+// ---- cosmetics ----
+const COSMETICS = {Hat:['None','Top Hat','Crown','Party Hat','Halo'], Face:['None','Shades','Clown Nose'], Neck:['None','Bow Tie','Scarf'], Back:['None','Cape','Backpack']};
+const worn = {Hat:'None', Face:'None', Neck:'None', Back:'None'};
+try { const old = JSON.parse(localStorage.getItem('monkeyWear')) || {}; for (const k in worn) if (COSMETICS[k].includes(old[k])) worn[k] = old[k]; } catch {}
+function cosmetic(name){
+  const g = new THREE.Group();
+  const add = (geo,color,x,y,z) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color, side:THREE.DoubleSide})); m.position.set(x,y,z); g.add(m); return m; };
+  const cyl = (a,b,h) => new THREE.CylinderGeometry(a,b,h,16);
+  if (name === 'Top Hat') { add(cyl(0.15,0.15,0.015),0x151515, 0,0.15,0); add(cyl(0.095,0.095,0.17),0x151515, 0,0.24,0); add(cyl(0.098,0.098,0.03),0xd63c3c, 0,0.17,0); }
+  if (name === 'Crown') { add(new THREE.CylinderGeometry(0.1,0.1,0.06,16,1,true),0xffd54a, 0,0.18,0); for (let i=0;i<6;i++) add(new THREE.ConeGeometry(0.025,0.07,6),0xffd54a, Math.cos(i*1.047)*0.095,0.245,Math.sin(i*1.047)*0.095); }
+  if (name === 'Party Hat') { add(new THREE.ConeGeometry(0.09,0.22,16),0xff6fb5, 0,0.26,0); add(new THREE.SphereGeometry(0.03,8,6),0xffd54a, 0,0.38,0); }
+  if (name === 'Halo') add(new THREE.TorusGeometry(0.11,0.012,8,30),0xffee88, 0,0.28,0).rotation.x = Math.PI/2;
+  if (name === 'Shades') { for (const x of [-0.055,0.055]) add(new THREE.BoxGeometry(0.085,0.05,0.015),0x050505, x,0.028,-0.215); add(new THREE.BoxGeometry(0.04,0.01,0.01),0x050505, 0,0.04,-0.215); }
+  if (name === 'Clown Nose') add(new THREE.SphereGeometry(0.035,12,10),0xff2222, 0,-0.04,-0.225);
+  if (name === 'Bow Tie') { for (const x of [-1,1]) add(new THREE.ConeGeometry(0.035,0.07,8),0xd63c3c, x*0.037,0.13,-0.145).rotation.z = x*Math.PI/2; add(new THREE.SphereGeometry(0.018,8,6),0x8b0000, 0,0.13,-0.15); }
+  if (name === 'Scarf') { add(new THREE.TorusGeometry(0.11,0.032,8,20),0x2f9e8f, 0,0.15,0).rotation.x = Math.PI/2; add(new THREE.BoxGeometry(0.06,0.17,0.02),0x2f9e8f, 0.06,0.05,-0.15); }
+  if (name === 'Cape') add(new THREE.PlaneGeometry(0.32,0.46),0xb0203a, 0,-0.07,0.19).rotation.x = -0.18;
+  if (name === 'Backpack') { add(new THREE.BoxGeometry(0.2,0.24,0.11),0x3f6fb5, 0,0,0.19); add(new THREE.BoxGeometry(0.14,0.09,0.03),0xffd54a, 0,-0.05,0.26); }
+  return g;
+}
+function wear(head, body, outfit, layer, holder){
+  holder.splice(0).forEach(g => g.parent.remove(g));
+  for (const slot in COSMETICS) {
+    if (!COSMETICS[slot].includes(outfit?.[slot])) continue;
+    const g = cosmetic(outfit[slot]), onHead = slot === 'Hat' || slot === 'Face';
+    if (onHead) g.traverse(o => o.layers.set(layer));
+    (onHead ? head : body).add(g); holder.push(g);
+  }
+}
+const myItems = [], friendItems = [];
+let friendOutfit = '';
+function dress(){
+  wear(skull, torso, worn, 3, myItems);              // your own hat and face show in the mirror
+  try { localStorage.setItem('monkeyWear', JSON.stringify(worn)); } catch {}
+}
+dress();
+function updateWear(){
+  const next = JSON.stringify(friendState?.wear || {});
+  if (next !== friendOutfit) { friendOutfit = next; wear(friendSkull, friendTorso, friendState?.wear, 0, friendItems); }
 }
 
 // join all still scenery of one color into one shape per area: far fewer draw calls
@@ -1126,8 +1782,14 @@ renderer.setAnimationLoop(() => {
   updateSys();
   updateTag();
   updateWorld(dt);
+  updateExtra(dt);
+  updateOwner(dt);
+  updateDread(dt);
   updateFun(dt, performance.now()/1000);
   updateIntro(dt);
+  updateNet(dt);
+  updateShared(dt);
+  updateWear();
   const now = performance.now()/1000;
   flies.forEach((f,i) => { f.position.y = 0.8+(i%5)*0.5 + Math.sin(now+i)*0.3; });
   renderer.render(scene, camera);
