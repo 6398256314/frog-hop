@@ -66,6 +66,8 @@ const body3 = new THREE.Group();   // lowers you to frog height
 rig.add(body3);
 body3.add(camera);
 const EYE = 1.0, REACH = 1.3;
+const HAND_COLOR = 0xff8c1a;   // change this to recolor your hands
+const JUMP = 1.35, MAX_SPEED = 9;
 let sized = false;
 renderer.xr.addEventListener('sessionstart', () => { sized = false; });
 
@@ -73,9 +75,14 @@ const hands = [0,1].map(i => {
   const grip = renderer.xr.getControllerGrip(i);
   const ctrl = renderer.xr.getController(i);
   body3.add(grip, ctrl);
-  const mesh = ball(0.08, 0x3fbf5f);
+  const mesh = ball(0.075, HAND_COLOR);
+  for (const x of [-0.06, 0, 0.06]) {   // round froggy toes
+    const toe = ball(0.032, HAND_COLOR);
+    toe.position.set(x, 0, -0.09);
+    mesh.add(toe);
+  }
   scene.add(mesh);
-  const h = {grip, mesh, anchor:null, squeeze:false, climbing:false};
+  const h = {grip, mesh, anchor:null, normal:new THREE.Vector3(), squeeze:false, climbing:false};
   ctrl.addEventListener('squeezestart', () => h.squeeze = true);
   ctrl.addEventListener('squeezeend', () => { h.squeeze = false; if (h.climbing) { h.climbing = false; h.anchor = null; } });
   return h;
@@ -95,6 +102,22 @@ function surfacePoint(p, b){
 }
 
 const velocity = new THREE.Vector3();
+// bounce pads
+const pads = [[-5,5],[5,-2],[-12,-12]].map(([x,z]) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,0.15,24), new THREE.MeshLambertMaterial({color:0xff4fa3}));
+  m.position.set(x,0.08,z); scene.add(m); return m;
+});
+// gold orbs to collect
+const orbs = [[0,1.5,-4],[3,2.3,-6],[0,3.3,-9],[-6,4.8,-1],[13.2,4.3,2],[0,0.8,8],[11.2,3.1,-13],[-8,6.6,-8]].map(([x,y,z]) => {
+  const m = ball(0.2, 0xffd700);
+  m.position.set(x,y,z); scene.add(m); return m;
+});
+// clouds
+for (let i=0;i<14;i++) {
+  const c = ball(1.5, 0xffffff);
+  c.position.set(Math.sin(i*2.4)*28, 14+(i%3)*2, Math.cos(i*2.4)*28);
+  c.scale.set(2,0.6,1); scene.add(c);
+}
 const clock = new THREE.Clock();
 let wasHolding = false;
 
@@ -118,15 +141,24 @@ renderer.setAnimationLoop(() => {
         if (solids.some(x => x.distanceToPoint(p) < 0.2)) { h.climbing = true; h.anchor = p.clone(); }
       }
       if (!h.climbing) {
-        if (h.anchor && p.distanceTo(h.anchor) > 0.6) h.anchor = null;
-        if (!h.anchor && hit) h.anchor = hit.containsPoint(p) ? surfacePoint(p, hit) : p.clone();
-        else if (h.anchor && !hit && p.distanceTo(h.anchor) > 0.1) h.anchor = null;
+        // let go the moment the hand lifts away from the surface
+        if (h.anchor && (p.clone().sub(h.anchor).dot(h.normal) > 0.015 || p.distanceTo(h.anchor) > 0.45)) h.anchor = null;
+        else if (!h.anchor && hit) {
+          const inside = hit.containsPoint(p);
+          const c = inside ? surfacePoint(p, hit) : hit.clampPoint(p, new THREE.Vector3());
+          const n = inside ? c.clone().sub(p) : p.clone().sub(c);
+          if (n.lengthSq() > 1e-8) {
+            h.normal.copy(n.normalize());
+            h.anchor = c.addScaledVector(h.normal, 0.08);
+          }
+        }
       }
       if (h.anchor) { push.add(h.anchor.clone().sub(p)); count++; }
     }
     if (count) {
       rig.position.add(push.divideScalar(count));
-      velocity.copy(rig.position).sub(start).divideScalar(dt).clampLength(0, 7);
+      const v = rig.position.clone().sub(start).divideScalar(dt).multiplyScalar(JUMP).clampLength(0, MAX_SPEED);
+      velocity.lerp(v, 0.5);
     }
     wasHolding = count > 0;
 
@@ -147,10 +179,18 @@ renderer.setAnimationLoop(() => {
         if (away.y > 0.7) { velocity.x *= 0.9; velocity.z *= 0.9; }
       }
     }
+    for (const m of pads) {
+      if (Math.hypot(body.x-m.position.x, body.z-m.position.z) < 0.9 && body.y < 1) velocity.y = 8;
+    }
+    for (const o of orbs) {
+      if (o.visible && (o.position.distanceTo(body) < 0.6 || hands.some(h => o.position.distanceTo(handPos(h)) < 0.35))) o.visible = false;
+    }
+    if (orbs.every(o => !o.visible)) orbs.forEach(o => o.visible = true);
     if (rig.position.y < -10) { rig.position.set(0,0,0); velocity.set(0,0,0); }
   }
   rig.updateMatrixWorld(true);
   for (const h of hands) h.mesh.position.copy(h.anchor && !h.climbing ? h.anchor : handPos(h));
+  if (renderer.xr.isPresenting) h.grip.getWorldQuaternion(h.mesh.quaternion);
   renderer.render(scene, camera);
 });
 
