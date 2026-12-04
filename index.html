@@ -8,6 +8,10 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
+<div id="load" style="position:fixed;inset:0;background:#180e30;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffd54a;font:bold 40px sans-serif">
+  MONKEY HOP
+  <div style="width:min(70vw,420px);height:18px;margin-top:24px;border:3px solid #ffd54a;border-radius:12px;overflow:hidden"><div id="bar" style="height:100%;width:8%;background:#3ccf7a;transition:width .5s"></div></div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -219,7 +223,7 @@ scene.add(menu);
 const PER_PAGE = 8;
 const OWNER_HASH = '5dae8c22f2e575d8125a67e7d9771de0ad51329f3cb56aeeb77bef587bce17d3';       // fingerprint of the secret key; the key itself is not stored here
 let isOwner = false;
-(async () => {
+const authDone = (async () => {
   try {
     const url = new URL(location.href), typed = url.searchParams.get('owner');
     if (typed) { localStorage.setItem('monkeyKey', typed); url.searchParams.delete('owner'); history.replaceState(null, '', url); }
@@ -1112,7 +1116,8 @@ function updateWorld(dt){
   const head = camera.getWorldPosition(new THREE.Vector3());
   const playing = renderer.xr.isPresenting && sized;
   const inCave = head.y < 0 && ((head.x > -4.5 && head.x < 110.5 && head.z > 129 && head.z < 199) || !!levelAt(head) || inTunnel(head));
-  const depth = inCave ? Math.min(1, -head.y/7) : 0;
+  const onStairs = head.x > -4.4 && head.x < 4.4 && head.z > 181 && head.z < 197;
+  const depth = !inCave ? 0 : onStairs ? Math.min(1, -head.y/7) : 1;      // fully dark anywhere past the stairs
   const y = !!pad('left')?.buttons[5]?.pressed;
   if (depth >= 0.99 && !hasLight) { hasLight = true; lightOn = true; }
   if (!inCave) { hasLight = false; lightOn = false; }
@@ -1347,6 +1352,8 @@ function onData(c, m){
   else if (m.t === 'item') takeItem(m.n, m.i);
   else if (m.t === 'relevel' && LEVELS[m.n]) resetLevel(m.n);
   else if (m.t === 'hit') hurt(+m.d || 0);
+  else if (m.t === 'shot') gotShot(m);
+  else if (m.t === 'tagged') { earn(20); announce('You tagged your friend! +20', 3); }
   else if (m.t === 'ko') { if (duel.state === 'fight' || duel.state === 'count') { duel.state = 'fight'; endDuel(true); warp(0, 0.4, -84); } }
 }
 function addRemote(m){
@@ -1463,7 +1470,7 @@ function updateNet(dt){
   const head = camera.getWorldPosition(new THREE.Vector3());
   if (net.conn?.open && now - lastSent > 50) {          // 20 updates a second
     lastSent = now;
-    send({t:'pose', deep:net.isHost ? [lurker.position.toArray(), mother.position.toArray()] : null, roller:net.isHost ? roller.position.toArray() : null, rec:record, ghost:net.isHost ? ghost.position.toArray() : null, crawler:crawler.position.toArray(), wear:worn, on:Object.keys(mods).filter(k => mods[k]), head:head.toArray(), look:skull.quaternion.toArray(),
+    send({t:'pose', gun:held, deep:net.isHost ? [lurker.position.toArray(), mother.position.toArray()] : null, roller:net.isHost ? roller.position.toArray() : null, rec:record, ghost:net.isHost ? ghost.position.toArray() : null, crawler:crawler.position.toArray(), wear:worn, on:Object.keys(mods).filter(k => mods[k]), head:head.toArray(), look:skull.quaternion.toArray(),
       body:torso.position.toArray(), yaw:torso.rotation.y, size:torso.scale.x,
       hands:hands.map(h => ({p:h.mesh.position.toArray(), q:h.mesh.quaternion.toArray(), s:h.mesh.scale.x, on:h.grip.visible, side:h.side})),
       color:fur.color.getHex(), name:playerName,
@@ -2422,6 +2429,7 @@ function updateStories(dt){
 }
 
 // ======== big update ========
+
 const solidBox = (x,y,z,w,h,d,kind='stone') => { const b = new THREE.Box3(new THREE.Vector3(x-w/2,y-h/2,z-d/2), new THREE.Vector3(x+w/2,y+h/2,z+d/2)); b.kind = kind; solids.push(b); };
 // fixed targets: posts, and a trigger throws a dart
 for (let i=0;i<5;i++) block(24+i*3,0.55,-34.2, 0.15,1.1,0.15, 0x6b4423);
@@ -2628,6 +2636,196 @@ solidBox(-55,5.35,-58.82, 2.6,2.1,0.1, 'ice');
 for (const x of [7,9]) solidBox(x,2.3,-87, 0.7,1.7,0.15, 'wood');
 for (const o of [...scene.children]) if (o.userData.skip) scene.remove(o);
 
+// ======== sealed horror, secrets and blasters ========
+// close every gap around the underground rooms
+{
+  const AREAS = [[4,110,130,198], [-4,4,182,196], ...LEVELS.map(l => [l.x0,l.x1,l.z0,l.z1]), ...TUNNELS];
+  const open = (x,z) => AREAS.some(([a,b,c,d]) => x > a && x < b && z > c && z < d);
+  const covered = (x,y,z) => solids.some(b => b.containsPoint(new THREE.Vector3(x,y,z)));
+  const patches = [];
+  for (const [a,b,c,d] of AREAS) {
+    const edges = [[a,c,0,1,d-c,-1,0], [b,c,0,1,d-c,1,0], [a,c,1,0,b-a,0,-1], [a,d,1,0,b-a,0,1]];
+    for (const [x0,z0,ax,az,len,ox,oz] of edges) for (let t=0.5; t<len; t+=1) {
+      const x = x0+ax*t, z = z0+az*t;
+      if (open(x+ox*0.6, z+oz*0.6)) continue;                              // a real doorway
+      for (const y of [-8,-5,-2]) if (![-0.3,0,0.3].some(k => covered(x+ox*k, y, z+oz*k)))
+        patches.push([x+ox*0.2, y, z+oz*0.2, ox ? 0.4 : 1.05, ox ? 1.05 : 0.4]);
+    }
+  }
+  for (const [x,y,z,w,d] of patches) block(x, y === -2 ? -2 : y, z, w, y === -2 ? 2.1 : 3.05, d, 0x2e2933);
+  block(4.3,-1.9,193.1, 0.6,2.2,6.2, 0x38333f);
+}
+// secret places, each with a chest
+const chests = [];
+function chest(x,y,z,coins){
+  const g = new THREE.Group(); g.position.set(x,y,z); world2.add(g);
+  lit(new THREE.BoxGeometry(0.7,0.36,0.45), 0x8a5a2b, 0,0.18,0, g);
+  const lid = lit(new THREE.BoxGeometry(0.74,0.14,0.49), 0xa0743c, 0,0.43,0, g);
+  lit(new THREE.BoxGeometry(0.1,0.16,0.04), 0xffd700, 0,0.32,0.25, g);
+  chests.push({g, lid, coins, opened:false, pos:new THREE.Vector3(x,y+0.35,z)});
+}
+function secretRoom(x,z,color){                 // small hidden hut with its doorway facing away from the middle
+  const back = Math.abs(z) > 1 ? Math.sign(z) : 1;
+  block(x-2.2,1.5,z, 0.3,3,4.4, color); block(x+2.2,1.5,z, 0.3,3,4.4, color);
+  block(x,1.5,z-back*2.2, 4.7,3,0.3, color); block(x,3.15,z, 4.9,0.3,4.9, color);
+  lit(new THREE.SphereGeometry(0.15,8,6), 0xc58bff, x,2.7,z);
+}
+secretRoom(-80,-40,0x2e5d34); chest(-80,0,-40,60);          // mossy den in the woods
+secretRoom(150,20,0x6d6a78); chest(150,0,20,60);            // behind the village
+secretRoom(-170,-20,0xc9a04a); chest(-170,0,-20,80);        // beyond the pyramid
+secretRoom(60,190,0xbfd8e8); chest(60,0,190,80);            // snow hideout
+for (let i=0;i<14;i++) block(60+i*1.7, 1+i*1.1, -60, 1.4,0.3,1.4, 0x9a9aa6);       // sky stairs
+block(86,16,-60, 7,0.5,7, 0x66bb6a); chest(86,16.25,-60,150);                       // sky garden
+secretRoom(0,-300,0x4b1f8f); chest(0,0,-300,200);           // wizard's closet far north
+// ---- blasters ----
+const GUNS = {Pistol:{damage:20,wait:0.35,pellets:1,spread:0.01,range:50},
+  Shotgun:{damage:9,wait:0.9,pellets:8,spread:0.09,range:22},
+  AR:{damage:11,wait:0.13,pellets:1,spread:0.025,range:70,auto:true},
+  Sniper:{damage:75,wait:1.5,pellets:1,spread:0,range:220}};
+function makeGun(name){
+  const g = new THREE.Group();
+  const mat = (color,shine=40) => new THREE.MeshPhongMaterial({color, shininess:shine, specular:0x777777});
+  const metal = mat(0x2b2f36,90), steel = mat(0x8c949f,120), wood = mat(0x7a4a22), grip = mat(0x17181b,10), accent = mat(0xffa61a);
+  const add = (geo,m,x,y,z,rx=0) => { const o = new THREE.Mesh(geo,m); o.position.set(x,y,z); o.rotation.x = rx; g.add(o); return o; };
+  const box = (w,h,d,m,x,y,z,rx) => add(new THREE.BoxGeometry(w,h,d),m,x,y,z,rx);
+  const tube = (r,len,m,x,y,z) => add(new THREE.CylinderGeometry(r,r,len,14),m,x,y,z,Math.PI/2);
+  box(0.036,0.11,0.05,name === 'Sniper' ? wood : grip, 0,-0.055,0.02, 0.28);           // grip
+  add(new THREE.TorusGeometry(0.027,0.005,6,14), metal, 0,-0.015,-0.035).rotation.y = Math.PI/2;   // trigger guard
+  box(0.007,0.028,0.007,steel, 0,-0.012,-0.032, -0.3);
+  if (name === 'Pistol') {
+    box(0.044,0.048,0.23,metal, 0,0.045,-0.06); box(0.04,0.024,0.19,steel, 0,0.012,-0.05); tube(0.012,0.04,steel, 0,0.045,-0.19);
+    box(0.008,0.014,0.012,accent, 0,0.076,-0.16); box(0.026,0.014,0.012,grip, 0,0.076,0.04);
+    for (let i=0;i<5;i++) box(0.047,0.034,0.004,grip, 0,0.047,0.045-i*0.012);
+  } else if (name === 'Shotgun') {
+    box(0.05,0.065,0.2,metal, 0,0.03,-0.03); tube(0.019,0.46,steel, 0,0.052,-0.35); tube(0.017,0.4,metal, 0,0.012,-0.32);
+    box(0.055,0.048,0.14,wood, 0,0.012,-0.3); for (let i=0;i<5;i++) box(0.058,0.05,0.007,grip, 0,0.012,-0.35+i*0.025);
+    box(0.042,0.08,0.22,wood, 0,0,0.17, 0.14); box(0.044,0.095,0.025,grip, 0,-0.016,0.285, 0.14); box(0.008,0.012,0.008,accent, 0,0.077,-0.57);
+  } else if (name === 'AR') {
+    box(0.048,0.07,0.28,metal, 0,0.032,-0.06); box(0.052,0.055,0.2,grip, 0,0.037,-0.29); tube(0.011,0.17,steel, 0,0.04,-0.47); tube(0.018,0.05,metal, 0,0.04,-0.56);
+    box(0.032,0.13,0.06,metal, 0,-0.065,-0.12, -0.22); box(0.026,0.016,0.3,metal, 0,0.078,-0.1); for (let i=0;i<9;i++) box(0.03,0.007,0.012,steel, 0,0.089,-0.23+i*0.032);
+    tube(0.019,0.07,metal, 0,0.12,-0.06); add(new THREE.CircleGeometry(0.014,12), new THREE.MeshBasicMaterial({color:0xff3344}), 0,0.12,-0.024);
+    box(0.03,0.032,0.12,metal, 0,0.04,0.13); box(0.04,0.095,0.1,grip, 0,0.012,0.22); for (let i=0;i<4;i++) box(0.056,0.012,0.022,metal, 0,0.04,-0.35+i*0.04);
+  } else {
+    box(0.05,0.06,0.34,wood, 0,0.018,-0.1); box(0.044,0.05,0.18,metal, 0,0.05,-0.04); tube(0.012,0.6,steel, 0,0.055,-0.55); tube(0.02,0.07,metal, 0,0.055,-0.88);
+    box(0.044,0.09,0.24,wood, 0,-0.005,0.18, 0.1); box(0.046,0.035,0.11,grip, 0,0.045,0.17); box(0.048,0.105,0.025,grip, 0,-0.016,0.31, 0.1);
+    tube(0.025,0.24,metal, 0,0.12,-0.07); tube(0.035,0.06,metal, 0,0.12,-0.21); tube(0.031,0.045,metal, 0,0.12,0.06);
+    add(new THREE.CircleGeometry(0.028,16), mat(0x2a7fff,200), 0,0.12,0.084);
+    for (const z of [-0.13,0.0]) box(0.016,0.04,0.02,steel, 0,0.086,z);
+    tube(0.007,0.05,steel, 0.046,0.05,0.02).rotation.set(0,0,Math.PI/2);
+    for (const x of [-1,1]) tube(0.005,0.16,metal, x*0.035,-0.01,-0.34).rotation.set(1.25,0,x*0.2);
+  }
+  g.userData.muzzle = {Pistol:0.21, Shotgun:0.59, AR:0.59, Sniper:0.92}[name];
+  return g;
+}
+const myGuns = {}, theirGuns = {};
+for (const n in GUNS) { myGuns[n] = makeGun(n); theirGuns[n] = makeGun(n); myGuns[n].visible = theirGuns[n].visible = false; world2.add(myGuns[n], theirGuns[n]); }
+const pickups = [['Pistol',6,1,9],['Pistol',-96,1,128],['Shotgun',150,1,18.8],['Shotgun',-8,1,-172.5],['AR',-170,1,-21.4],['AR',60,1,188.6],['Sniper',86,17.1,-58],['Sniper',0,1,-298.8]]
+  .map(([name,x,y,z]) => {
+    const g = makeGun(name); g.position.set(x,y,z); g.scale.setScalar(1.3); world2.add(g);
+    lit(new THREE.TorusGeometry(0.35,0.02,8,24), 0xffd54a, x,y-0.22,z).rotation.x = Math.PI/2;
+    return {name, g, pos:new THREE.Vector3(x,y,z)};
+  });
+let held = null, gunHp = 100, gunWait = 0, hurtShow = 0, gunTrigger = false, bHeld = false;
+const tracers = [];
+function tracer(from,to){
+  if (tracers.length > 40) return;
+  const m = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from,to]), new THREE.LineBasicMaterial({color:0xffe27a}));
+  world2.add(m); tracers.push({m, life:0.08});
+}
+const safeZone = p => p.x > -59 && p.x < -43 && p.z > -59 && p.z < -45 && p.y > 3;      // no damage inside the treehouse
+function gotShot(m){
+  const from = new THREE.Vector3().fromArray(m.from), to = new THREE.Vector3().fromArray(m.to);
+  tracer(from,to); voice(from, 140, 900, 0.15, 0.3, 0.8);
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  if (!m.d || mods['God Mode'] || safeZone(head) || duel.state === 'fight') return;
+  gunHp = Math.max(0, gunHp - Math.min(100, +m.d || 0)); hurtShow = 5; hp = gunHp; drawHp(); thud(90,600,0.2,mods['Mute'] ? 0 : 0.2,0.6);
+  if (gunHp === 0) { gunHp = 100; hp = 100; drawHp(); warp(SPAWN.x, SPAWN.y, SPAWN.z); held = null; announce('You got tagged out!', 3); send({t:'tagged'}); }
+}
+function fire(gun, hand){
+  const info = GUNS[held], aim = new THREE.Vector3(0,0,-1).applyQuaternion(gun.quaternion);
+  const from = gun.position.clone().addScaledVector(aim, gun.userData.muzzle);
+  let damage = 0, end = null;
+  for (let i=0;i<info.pellets;i++) {
+    const dir = aim.clone(); dir.x += (Math.random()-0.5)*info.spread*2; dir.y += (Math.random()-0.5)*info.spread*2; dir.z += (Math.random()-0.5)*info.spread*2; dir.normalize();
+    const ray = new THREE.Ray(from, dir), point = new THREE.Vector3();
+    let dist = info.range;
+    for (const b of solids) if (ray.intersectBox(b, point)) dist = Math.min(dist, point.distanceTo(from));
+    if (friend.visible) for (const [p,r] of [[friendSkull.position,0.22],[friendTorso.position,0.26]]) {
+      if (ray.distanceToPoint(p) < r && p.distanceTo(from) < dist) { damage += info.damage; dist = p.distanceTo(from); break; }
+    }
+    end = from.clone().addScaledVector(dir, dist);
+    tracer(from, end);
+  }
+  send({t:'shot', d:Math.min(100,damage), from:from.toArray(), to:end.toArray()});
+  thud({Pistol:160,Shotgun:70,AR:130,Sniper:55}[held], held === 'Sniper' ? 2200 : 1200, held === 'Shotgun' || held === 'Sniper' ? 0.3 : 0.1, mods['Mute'] ? 0 : 0.2, 0.85);
+  if (damage) { thud(900,4000,0.07,mods['Mute'] ? 0 : 0.15,0.1); }
+}
+function updateGuns(dt){
+  const now = performance.now()/1000;
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  const right = hands.find(h => h.side === 'right');
+  for (const p of pickups) {
+    p.g.rotation.y = now; p.g.visible = held !== p.name;
+    if (held !== p.name && right && renderer.xr.isPresenting && sized && right.mesh.position.distanceTo(p.pos) < 0.4) { held = p.name; clickSound(); announce(p.name+'! Trigger: shoot  B: put away', 3); }
+  }
+  const b = !!pad('right')?.buttons[5]?.pressed;
+  if (b && !bHeld && held) held = null;
+  bHeld = b;
+  const usable = !!held && !!right && right.grip.visible && !menu.visible && !sys.visible && duel.state !== 'fight';
+  for (const n in myGuns) myGuns[n].visible = usable && held === n;
+  gunWait -= dt;
+  const t = !!pad('right')?.buttons[0]?.pressed;
+  if (usable) {
+    const gun = myGuns[held];
+    right.grip.getWorldPosition(gun.position); gun.position.copy(right.mesh.position);
+    right.mesh.getWorldQuaternion(gun.quaternion);
+    mySword.visible = false;
+    if (t && gunWait <= 0 && (GUNS[held].auto || !gunTrigger)) { gunWait = GUNS[held].wait; fire(gun, right); }
+  }
+  gunTrigger = t;
+  // health shows on your wrist for a few seconds after you are hit, then recovers
+  const left = hands.find(h => h.side === 'left');
+  if ((hurtShow -= dt) > 0 && left) { hpBar.m.visible = true; hpBar.m.material.opacity = 1; hpBar.m.position.copy(left.mesh.position); hpBar.m.position.y += 0.1; hpBar.m.lookAt(head); }
+  else if (gunHp < 100) { gunHp = 100; hp = 100; drawHp(); }
+  const i = friendState?.hands?.findIndex(h => h.side === 'right') ?? -1;
+  for (const n in theirGuns) {
+    const g = theirGuns[n];
+    g.visible = friend.visible && i >= 0 && friendState?.gun === n;
+    if (g.visible) { g.position.copy(friendHands[i].position); g.quaternion.copy(friendHands[i].quaternion); }
+  }
+  for (let k=tracers.length-1;k>=0;k--) if ((tracers[k].life -= dt) <= 0) { world2.remove(tracers[k].m); tracers[k].m.geometry.dispose(); tracers.splice(k,1); }
+  for (const c of chests) {
+    if (!c.opened && touching(c.pos, 0.55)) { c.opened = true; c.lid.position.set(0,0.55,-0.2); c.lid.rotation.x = -1; earn(c.coins); announce('Secret found! +'+c.coins, 3); }
+  }
+}
+// loading bar inside the headset too
+const loader = new THREE.Group(); intro.add(loader); loader.position.y = -0.4;
+lit(new THREE.PlaneGeometry(1.06,0.1), 0xffd54a, 0,0,0, loader); lit(new THREE.PlaneGeometry(1.02,0.065), 0x180e30, 0,0,0.002, loader);
+const fill = lit(new THREE.PlaneGeometry(1,0.05), 0x3ccf7a, 0,0,0.004, loader);
+
+// ---- devlog board in the spawn treehouse (add the newest version at the top) ----
+const DEVLOG = [
+  ['v33', ['Added: this devlog board']],
+  ['v32', ['Added: blasters, secret chests, loading bar', 'Fixed: missing cave walls', 'Fixed: light when jumping underground']],
+  ['v31', ['Added: mod menu categories']],
+  ['v29', ['Added: bigger map, arena, swords, new levels', 'Added: cabin residents, more activities', 'Fixed: dart target posts']]
+];
+{
+  const p = canvasPlane(3.4,2.3,1020,690), g = p.g;
+  round(g,0,0,1020,690,36,'#8a5a2b'); round(g,18,18,984,654,24,'#14231a');
+  g.textAlign = 'center'; g.fillStyle = '#ffd54a'; g.font = 'bold 60px sans-serif'; g.fillText('DEVLOG',510,88);
+  g.textAlign = 'left';
+  let y = 142;
+  for (const [version, lines] of DEVLOG) {
+    g.fillStyle = '#7fe08a'; g.font = 'bold 38px sans-serif'; g.fillText(version,55,y); y += 40;
+    g.fillStyle = '#ffffff'; g.font = '31px sans-serif';
+    for (const line of lines) { g.fillText('- '+line,75,y,890); y += 36; }
+    y += 20;
+  }
+  p.tex.needsUpdate = true;
+  p.m.position.set(-50,5.75,-58.72); world2.add(p.m);
+}
+
 const chunks = [];
 let chunkWait = 0;
 function cullChunks(){
@@ -2773,10 +2971,20 @@ renderer.setAnimationLoop(() => {
   updatePointer();
   updateStories(dt);
   updateBig(dt);
+  updateGuns(dt);
+  const done = Math.min(1, introTime/3.5);
+  fill.scale.x = Math.max(0.01, done); fill.position.x = -(1-done)/2;
   cullChunks();
   const now = performance.now()/1000;
   flies.forEach((f,i) => { f.position.y = 0.8+(i%5)*0.5 + Math.sin(now+i)*0.3; });
   renderer.render(scene, camera);
+});
+
+const bar = document.getElementById('bar');
+bar.style.width = '65%';
+Promise.all([authDone, new Promise(r => setTimeout(r, 1800))]).then(() => {
+  bar.style.width = '100%';
+  setTimeout(() => document.getElementById('load').remove(), 600);
 });
 
 addEventListener('resize', () => {
