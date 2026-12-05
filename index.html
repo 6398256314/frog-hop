@@ -22,7 +22,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js';
 const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
 renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true;
-renderer.xr.setFramebufferScaleFactor(0.8);
+renderer.xr.setFramebufferScaleFactor(0.75);
 renderer.xr.setFoveation(1);
 document.body.append(renderer.domElement, VRButton.createButton(renderer));
 
@@ -64,7 +64,7 @@ function block(x,y,z,w,h,d,color){
     m.visible = false; m.userData.skip = true;
     const shades = [0x2e7d32,0x3f9142,0x58a84f];
     [[0,0.25,0,0.55],[0.3,-0.05,0.12,0.38],[-0.3,0,-0.1,0.4],[0.05,-0.05,-0.3,0.36],[-0.08,0.65,0.06,0.34]].forEach(([a,b,c,r],i) => {
-      const p = new THREE.Mesh(new THREE.IcosahedronGeometry(r*w,1), new THREE.MeshLambertMaterial({color:shades[(i+Math.abs(Math.round(x)))%3], flatShading:true}));
+      const p = new THREE.Mesh(new THREE.IcosahedronGeometry(r*w,0), new THREE.MeshLambertMaterial({color:shades[(i+Math.abs(Math.round(x)))%3], flatShading:true}));
       p.position.set(x+a*w, y+b*w*0.6, z+c*w); p.scale.y = 0.75; scene.add(p);
     });
   }
@@ -216,7 +216,7 @@ const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'
   'Grapple':false,'Dash':false,'Slow Motion':false,'Snowfall':false,'Full Bright':false,'Show Buttons':false,'Hyper Fly':false,'Golden Monkey':false,
   'Calm Monster':false,'Mega Jump':false,'Sparkles':false,'Big Head':false,'Hover':false,'Block Builder':false,'Paint':false,'Sticky Climb':false,
   'Aim Teleport':false,'Super Speed':false,'Stun Monster':false,'Find Monster':false,'Fireworks':false,'Meteor Shower':false,
-  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Balloon Friend':false,'Send To Cave':false,'Send Home':false,'Sky Drop':false,'Chicken Noise':false,'Ghost Scare':false,'Sneeze':false,'Disco Friend':false,'Neon Trail':false,'Hearts':false,'Party Mode':false,'Super Bounce':false,'Ice Skates':false,'Star Trail':false,'Radar':false,'Quick Heal':false,'Go To Friend':false,'Money Printer':false,'Unlock All':false,'Mighty Sword':false,'Giant Sword':false,'Tornado':false,'Dragon Breath':false,'UFO':false,'Starfall':false,'Next Level':false,'Rain':false,'Firefly Swarm':false,'Glide':false,'Rocket Jump':false,'Freeze Creatures':false,'Return Home':false,'Open All Gates':false,'Coin Shower':false,'Moon Gravity':false,'Disco Floor':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Balloon Friend':false,'Send To Cave':false,'Send Home':false,'Sky Drop':false,'Chicken Noise':false,'Ghost Scare':false,'Sneeze':false,'Disco Friend':false,'Neon Trail':false,'Hearts':false,'Party Mode':false,'Super Bounce':false,'Ice Skates':false,'Star Trail':false,'Radar':false,'Quick Heal':false,'Go To Friend':false,'Money Printer':false,'Unlock All':false,'Mighty Sword':false,'Giant Sword':false,'Tornado':false,'Dragon Breath':false,'UFO':false,'Starfall':false,'Next Level':false,'Rain':false,'Firefly Swarm':false,'Glide':false,'Rocket Jump':false,'Freeze Creatures':false,'Return Home':false,'Open All Gates':false,'Coin Shower':false,'Moon Gravity':false,'Disco Floor':false,'Kick Hammer':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
@@ -237,13 +237,13 @@ const TIERS = {     // each level up has stronger powers
   'Basic':['Rain','Firefly Swarm','Neon Trail','Hearts','Party Mode','Low Gravity','Big Hands','Big Head','Rainbow','Sparkles','Bubbles','Confetti','Night','Mute','Go Home','All Off'],
   'Beta Tester':['Glide','Rocket Jump','Super Bounce','Ice Skates','Star Trail','Super Jump','Long Arms','Platforms','Block Builder','Paint','Sticky Climb','Hover','Moon Jump','Dash','Bouncy','Tall','Tiny','Slow Motion','Banana Rain','Snowfall','All Off'],
   'Moderator':['Freeze Creatures','Return Home','Radar','Quick Heal','Go To Friend','Fly','Speed','Super Speed','No Clip','Grapple','Rocket Feet','Aim Teleport','Freeze','Full Bright','Show Buttons','Find Monster','Stun Monster','Go Home','All Off'],
-  'Owner':['Open All Gates','Coin Shower','Moon Gravity','Disco Floor','Money Printer','Unlock All','Mighty Sword','Giant Sword','Tornado','Dragon Breath','UFO','Starfall','Next Level','God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
+  'Owner':['Kick Hammer','Open All Gates','Coin Shower','Moon Gravity','Disco Floor','Money Printer','Unlock All','Mighty Sword','Giant Sword','Tornado','Dragon Breath','UFO','Starfall','Next Level','God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
 };
 const CATS = {
   'Player':['Fly','Hyper Fly','Speed','Super Speed','Sonic Speed','Super Jump','Mega Jump','Moon Jump','Rocket Jump','Long Arms','Mega Reach','Low Gravity','Moon Gravity','Glide','Hover','Dash','Bouncy','Super Bounce','Ice Skates','Grapple','Rocket Feet','No Clip','Sky Lift','Wall Walk','Wings','Sticky Climb','Freeze','Tall','Tiny','Slow Motion','Aim Teleport'],
   'Visual':['Rainbow','Big Hands','Giant Paws','Big Head','Golden Monkey','Giant Monkey','Night','Disco Sky','Disco Floor','Rainbow World','Party Mode','Aurora','Neon Trail','Star Trail','Sparkles','Hearts','Bubbles','Confetti','Snowfall','Rain','Banana Rain','Firefly Swarm','Full Bright','Power Rings','Banana Halo','Gem Rain','Starfall','Coin Shower'],
   'Fun':['Platforms','Block Builder','Paint','Fireballs','Lightning','Shockwave','Black Hole','Tornado','Dragon Breath','UFO','Meteor Shower','Fireworks','Monkey Clones','Bring Bot','Pet Monster','Mighty Sword','Giant Sword'],
-  'Tools':['Go Home','Return Home','Go To Friend','Mute','All Off']
+  'Tools':['Kick Hammer','Go Home','Return Home','Go To Friend','Mute','All Off']
 };                                                   // anything not listed goes under Powers
 const catOf = m => Object.keys(CATS).find(k => CATS[k].includes(m)) || 'Powers';
 const CAT_NAMES = ['Player','Visual','Fun','Powers','Tools'];
@@ -465,14 +465,20 @@ for (let i=0;i<8;i++) block(30, 0.5+i*0.6, -20+i*1.6, 2,0.4,1.4, 0xc97b4a);
   block(-51,6,-58.9, 16,3.4,0.2, 0x8d5a2b);
   block(-55.5,6,-45.1, 7,3.4,0.2, 0x8d5a2b); block(-46.5,6,-45.1, 7,3.4,0.2, 0x8d5a2b);
   block(-51,7.2,-45.1, 2,1,0.2, 0x8d5a2b);
-  block(-51,7.85,-52, 17,0.3,15, 0xb03a2e);
+  // upstairs floor, with a stairwell on the right side
+  block(-52.9,7.85,-52, 13.2,0.3,15, 0xa0743c); block(-44.4,7.85,-57, 3.8,0.3,5, 0xa0743c); block(-44.4,7.85,-45.2, 3.8,0.3,1.4, 0xa0743c);
+  block(-42.9,7.85,-50.2, 0.8,0.3,8.6, 0xa0743c);
+  for (let i=0;i<10;i++) block(-44.8, 4.45+i*0.36, -46.3-i*0.8, 2.4,0.22,0.85, 0x8d5a2b);
+  block(-46.35,8.5,-50.2, 0.12,1,8.4, 0x6b4423);                          // railing
+  // upstairs walls and roof, with open windows
+  for (const x of [-59.4,-42.6]) { block(x,8.6,-52, 0.2,1.2,15, 0xc98f5a); block(x,10.9,-52, 0.2,0.8,15, 0xc98f5a); for (const z of [-59.2,-52,-44.8]) block(x,9.85,z, 0.24,1.3,0.6, 0x6b4423); }
+  for (const z of [-59.4,-44.6]) { block(-51,8.6,z, 17,1.2,0.2, 0xc98f5a); block(-51,10.9,z, 17,0.8,0.2, 0xc98f5a); for (const x of [-59.2,-54,-48,-42.8]) block(x,9.85,z, 0.6,1.3,0.24, 0x6b4423); }
+  block(-51,11.45,-52, 18,0.3,16, 0xb03a2e); block(-51,11.8,-52, 13,0.4,11, 0x9a2f26); block(-51,12.2,-52, 8,0.4,6, 0x7f241d);
   for (let i=0;i<11;i++) block(-51, 0.2+i*0.4, -39.5-i*0.5, 2.4,0.25,0.55, 0xa0743c);   // steps
   block(-55,4.34,-52, 4,0.08,3, 0xd63c3c); block(-47,4.34,-52, 4,0.08,3, 0x2f6f8f);
   block(-57.7,4.6,-57.4, 1.8,0.6,2.6, 0x3f6fb5); block(-57.7,5,-58.3, 1.4,0.25,0.6, 0xf5f0dc);
   block(-44.5,4.6,-57.4, 1.8,0.6,2.6, 0x7a4a9a); block(-44.5,5,-58.3, 1.4,0.25,0.6, 0xf5f0dc);
   block(-47,4.75,-56, 1.6,0.1,1.4, 0xa0743c); block(-47,4.5,-56, 0.2,0.4,0.2, 0x6b4423);
-  block(-43.6,5.2,-49, 0.6,1.8,3, 0x6b4423);
-  for (let i=0;i<12;i++) block(-44, 4.7+Math.floor(i/4)*0.55, -50.1+(i%4)*0.7, 0.1,0.4,0.4, [0xb03a2e,0x3ccf7a,0xffd54a][i%3]);
   const glow = (r,x,y,z,color) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r,10,8), new THREE.MeshBasicMaterial({color})); m.position.set(x,y,z); scene.add(m); };
   for (const x of [-55,-47]) glow(0.2, x, 7.4, -52, 0xffd27f);
   for (let i=0;i<=14;i++) glow(0.07, -58+i, 7.55, -44.9, 0xffe9a8);
@@ -480,7 +486,7 @@ for (let i=0;i<8;i++) block(30, 0.5+i*0.6, -20+i*1.6, 2,0.4,1.4, 0xc97b4a);
 // outer areas: woods, hills, pillars
 for (let i=0;i<40;i++) {
   const a = i/40*Math.PI*2, r = 55 + (i%3)*8, x = Math.cos(a)*r, z = Math.sin(a)*r;
-  if (Math.hypot(x+55, z+55) < 14) continue;
+  if (x > -68 && x < -34 && z > -68 && z < -30) continue;      // keep clear of the treehouse
   if (i%4 === 0) block(x,1.5,z, 6,3,6, 0x66bb6a);
   else if (i%4 === 2) block(x,3,z, 2,6,2, 0x888888);
   else { block(x,2.5,z, 0.8,5,0.8, 0x6b4423); block(x,5.5,z, 3,1,3, 0x2e7d32); }
@@ -541,11 +547,11 @@ function updateMonkey(){
     arms[i].scale.y = Math.max(0.01, dir.length());
     arms[i].quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize());
   });
-  mirror.visible = head.distanceTo(mirror.position) < 6.5;     // saves performance
+  mirror.visible = head.distanceTo(mirror.position) < 4.5;     // saves performance
 }
 
 // ---- cool lighting ----
-scene.fog = new THREE.Fog(0xf2b28c, 60, 320);
+scene.fog = new THREE.Fog(0xf2b28c, 45, 170);
 const sun = new THREE.DirectionalLight(0xffc27a, 1.8);
 sun.position.set(30,25,10); scene.add(sun);
 bit(scene, new THREE.MeshBasicMaterial({color:0xffe08a, fog:false}), 7, 90,70,30);
@@ -762,6 +768,15 @@ function sysButton(label,x,y,w,h,action,color){
   sys.add(p.m);
   sysButtons.push({m:p.m, action});
 }
+function iconTile(icon,label,x,y,color,action){
+  const p = canvasPlane(0.125,0.11,250,220), g = p.g;
+  round(g,2,2,246,216,40,'#ffd54a'); round(g,8,8,234,204,35,color);
+  round(g,22,14,206,52,24,'rgba(255,255,255,0.16)');
+  g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '92px sans-serif'; g.fillText(icon,125,122);
+  g.font = 'bold 32px sans-serif'; g.fillText(label,125,185,222);
+  p.tex.needsUpdate = true; p.m.position.set(x,y,0); p.m.renderOrder = 2;
+  sys.add(p.m); sysButtons.push({m:p.m, action});
+}
 function ssBadge(x,y){        // "SS" = server sided
   const p = canvasPlane(0.05,0.032,100,64);
   round(p.g,0,0,100,64,30,'#22c55e');
@@ -796,9 +811,12 @@ function show(name){
   const row = (label,i,action,color) => sysButton(label, 0, 0.11 - i*0.07, 0.36, 0.058, action, color);
   sysPanel({main:'PAUSE MENU', settings:'SETTINGS', color:'COLOR & NAME', teleport:'TELEPORT', tiers:'MOD MENUS', owner:'SECRET OWNER MENU', world:'SKY', help:'CONTROLS', quit:'LEAVE VR?', mp:'MULTIPLAYER', cosmetics:'COSMETICS', join:'JOIN FRIEND'}[name]);
   if (name === 'main') {
-    [['Multiplayer','mp','#1f9a5a'],['Cosmetics','cosmetics','#8e3fa8'],['Settings','settings'],['Mod Menus','tiers'],['Color & Name','color'],['Teleport','teleport'],['Sky','world'],['Controls','help'],['Quit','quit','#b03a2e']]
-      .forEach(([label,to,color],i) => sysButton(label, 0, 0.125 - i*0.056, 0.36, 0.05, go(to), color));
-    ssBadge(0.145, 0.069);
+    const tiles = [['\u{1F465}','Multiplayer','mp','#1f9a5a'],['\u{1F3A9}','Cosmetics','cosmetics','#8e3fa8'],['\u2699','Settings','settings','#2f6fa8'],
+      ['\u2728','Mod Menus','tiers','#5b3a8c'],['\u{1F3A8}','Color & Name','color','#a83f7a'],['\u{1F5FA}','Teleport','teleport','#178a62'],
+      ['\u{1F305}','Sky','world','#b8651f'],['\u{1F3AE}','Controls','help','#46587a'],['\u{1F6AA}','Quit','quit','#a8323a']];
+    sysButton(playerName+'  \u2022  '+bank.coins+' coins', 0, 0.14, 0.4, 0.05, () => {}, '#2a1a4d');
+    tiles.forEach(([icon,label,to,color],i) => iconTile(icon, label, ((i%3)-1)*0.135, 0.055-Math.floor(i/3)*0.12, color, go(to)));
+    ssBadge(-0.002, 0.098);
   } else if (name === 'cosmetics') {
     Object.keys(COSMETICS).forEach((slot,i) => row(slot+': '+worn[slot], i, () => {
       const list = COSMETICS[slot].filter(has);
@@ -1136,8 +1154,8 @@ function updateWorld(dt){
   scene.background.lerp(dark, shade);
   scene.fog.color.copy(scene.background);
   hemi.intensity = 2 - 1.9*shade;
-  scene.fog.near = THREE.MathUtils.lerp(60, 3, shade);
-  scene.fog.far = THREE.MathUtils.lerp(320, 34, shade);
+  scene.fog.near = THREE.MathUtils.lerp(45, 3, shade);
+  scene.fog.far = THREE.MathUtils.lerp(170, 34, shade);
   sun.intensity = choice[1]*(1-shade);
   // flashlight in the left hand
   const left = hands.find(h => h.side === 'left');
@@ -1179,9 +1197,11 @@ function updateWorld(dt){
 // ---- monster AI: patrols, spots players in front of it, chases, then searches ----
 const ai = {state:'patrol', goal:new THREE.Vector3(60,-7.8,150), memory:0};
 function newGoal(){ ai.goal.set(10+Math.random()*95, -7.8, 134+Math.random()*60); }
+let caveRocks;
 function blocked(x,z){
+  caveRocks ||= solids.filter(b => b.min.y < -3 && b.max.y > -8.5);
   const p = new THREE.Vector3(x,-8,z);
-  return x < 6 || x > 109 || z < 132 || z > 197 || solids.some(b => b.distanceToPoint(p) < 0.7);
+  return x < 6 || x > 109 || z < 132 || z > 197 || caveRocks.some(b => b.distanceToPoint(p) < 0.7);
 }
 function canSee(p, lit){
   if (p.y > -5 || p.x < 5) return false;
@@ -1353,6 +1373,7 @@ function onData(c, m){
   else if (m.t === 'relevel' && LEVELS[m.n]) resetLevel(m.n);
   else if (m.t === 'hit') hurt(+m.d || 0);
   else if (m.t === 'shot') gotShot(m);
+  else if (m.t === 'kick') kicked();
   else if (m.t === 'tagged') { earn(20); announce('You tagged your friend! +20', 3); }
   else if (m.t === 'ko') { if (duel.state === 'fight' || duel.state === 'count') { duel.state = 'fight'; endDuel(true); warp(0, 0.4, -84); } }
 }
@@ -1735,13 +1756,13 @@ function updateDread(dt){
   block(X+8.3,2.7,Z-3, 0.8,0.8,5, F);                                                                 // cupboards
   for (let p=0;p<6;p++) glowBall(scene,0.1, X+8.3,1.35,Z-5+p*0.7, [0xd63c3c,0xffd54a,0x3ccf7a][p%3]);  // fruit
   for (let p=-8;p<=8;p++) glowBall(scene,0.07, X+p,3.85,Z+6.7, p%2 ? 0xffd27f : 0x8fe9ff);
-  plant(-44,4.3,-46); plant(-58,4.3,-46); plant(-50,4.3,-58.4);
+  plant(-58,4.3,-46); plant(-58.2,4.3,-52);
 }
 
 // ---- cosmetics ----
-const COSMETICS = {Hat:['None','Top Hat','Crown','Party Hat','Halo','Wizard Hat','Cowboy Hat','Horn Helmet','Propeller Cap'],
-  Face:['None','Shades','Clown Nose','Mustache','Round Glasses'], Neck:['None','Bow Tie','Scarf','Gold Chain'], Back:['None','Cape','Backpack','Angel Wings','Jet Pack','Royal Cape']};
-const PRICES = {'Wizard Hat':60,'Cowboy Hat':40,'Horn Helmet':80,'Propeller Cap':50,'Mustache':25,'Round Glasses':30,'Gold Chain':100,'Angel Wings':150,'Jet Pack':120,'Royal Cape':200};
+const COSMETICS = {Hat:['None','Top Hat','Crown','Party Hat','Halo','Wizard Hat','Cowboy Hat','Horn Helmet','Propeller Cap','Pirate Hat','Chef Hat','Flower Crown','Headphones','Cat Ears'],
+  Face:['None','Shades','Clown Nose','Mustache','Round Glasses','Eye Patch','Heart Glasses'], Neck:['None','Bow Tie','Scarf','Gold Chain','Medal','Flower Lei'], Back:['None','Cape','Backpack','Angel Wings','Jet Pack','Royal Cape','Butterfly Wings','Turtle Shell']};
+const PRICES = {'Wizard Hat':60,'Cowboy Hat':40,'Horn Helmet':80,'Propeller Cap':50,'Mustache':25,'Round Glasses':30,'Gold Chain':100,'Angel Wings':150,'Jet Pack':120,'Royal Cape':200,'Pirate Hat':70,'Chef Hat':45,'Flower Crown':55,'Headphones':65,'Cat Ears':50,'Eye Patch':20,'Heart Glasses':45,'Medal':60,'Flower Lei':40,'Butterfly Wings':170,'Turtle Shell':90};
 const bank = {coins:50, owned:[]};
 try { const old = JSON.parse(localStorage.getItem('monkeyBank')); if (old) { bank.coins = +old.coins || 0; bank.owned = [...old.owned]; } } catch {}
 function saveBank(){ try { localStorage.setItem('monkeyBank', JSON.stringify(bank)); } catch {} }
@@ -1762,6 +1783,18 @@ function cosmetic(name){
   if (name === 'Scarf') { add(new THREE.TorusGeometry(0.11,0.032,8,20),0x2f9e8f, 0,0.15,0).rotation.x = Math.PI/2; add(new THREE.BoxGeometry(0.06,0.17,0.02),0x2f9e8f, 0.06,0.05,-0.15); }
   if (name === 'Cape') add(new THREE.PlaneGeometry(0.32,0.46),0xb0203a, 0,-0.07,0.19).rotation.x = -0.18;
   if (name === 'Backpack') { add(new THREE.BoxGeometry(0.2,0.24,0.11),0x3f6fb5, 0,0,0.19); add(new THREE.BoxGeometry(0.14,0.09,0.03),0xffd54a, 0,-0.05,0.26); }
+  const ballAt = (r,c,x,y,z) => add(new THREE.SphereGeometry(r,10,8),c,x,y,z);
+  if (name === 'Pirate Hat') { add(cyl(0.12,0.16,0.07),0x141414, 0,0.17,0); add(new THREE.SphereGeometry(0.11,12,8,0,6.283,0,1.57),0x141414, 0,0.19,0); ballAt(0.025,0xf5f0dc, 0,0.22,-0.115); }
+  if (name === 'Chef Hat') { add(cyl(0.09,0.09,0.12),0xffffff, 0,0.2,0); for (const x of [-0.06,0,0.06]) ballAt(0.07,0xffffff, x,0.29,0); }
+  if (name === 'Flower Crown') for (let i=0;i<10;i++) ballAt(0.032,[0xff6fb5,0xffd54a,0xffffff,0x9b59ff][i%4], Math.cos(i*0.628)*0.12,0.14,Math.sin(i*0.628)*0.12);
+  if (name === 'Headphones') { add(new THREE.TorusGeometry(0.19,0.014,8,24,3.14),0x222222, 0,0.02,0); for (const x of [-0.19,0.19]) add(cyl(0.055,0.055,0.04),0xff3b77, x,0.02,0).rotation.z = 1.57; }
+  if (name === 'Cat Ears') for (const x of [-1,1]) { add(new THREE.ConeGeometry(0.055,0.11,4),0x2a2a2a, x*0.09,0.19,0).rotation.z = -x*0.3; add(new THREE.ConeGeometry(0.028,0.06,4),0xff8fa3, x*0.09,0.18,-0.025).rotation.z = -x*0.3; }
+  if (name === 'Eye Patch') { add(cyl(0.036,0.036,0.012),0x0a0a0a, -0.052,0.025,-0.212).rotation.x = 1.57; add(new THREE.BoxGeometry(0.22,0.008,0.008),0x0a0a0a, 0,0.06,-0.19); }
+  if (name === 'Heart Glasses') for (const x of [-0.055,0.055]) { for (const o of [-0.016,0.016]) ballAt(0.022,0xff2d6f, x+o,0.035,-0.21); add(new THREE.ConeGeometry(0.036,0.045,8),0xff2d6f, x,0.005,-0.21).rotation.x = Math.PI; }
+  if (name === 'Medal') { for (const x of [-1,1]) add(new THREE.BoxGeometry(0.02,0.14,0.008),0x2f6fd6, x*0.035,0.09,-0.15).rotation.z = x*0.45; add(cyl(0.042,0.042,0.012),0xffd54a, 0,0.02,-0.158).rotation.x = 1.57; }
+  if (name === 'Flower Lei') for (let i=0;i<14;i++) ballAt(0.03,[0xff6fb5,0xffa62b,0xffffff][i%3], Math.cos(i*0.449)*0.14, 0.11+Math.sin(i*0.449)*0.05, Math.sin(i*0.449)*0.13);
+  if (name === 'Butterfly Wings') for (const x of [-1,1]) { ballAt(0.13,0xff8c1a, x*0.2,0.12,0.19).scale.set(1,0.9,0.12); ballAt(0.09,0x9b59ff, x*0.16,-0.08,0.19).scale.set(1,0.9,0.12); ballAt(0.03,0xffffff, x*0.23,0.15,0.205); }
+  if (name === 'Turtle Shell') { ballAt(0.17,0x2f8f4e, 0,-0.02,0.15).scale.set(1,1.15,0.55); for (const [a,b] of [[0,0],[-0.08,0.08],[0.08,0.08],[-0.08,-0.09],[0.08,-0.09]]) ballAt(0.035,0x7fd48a, a,b,0.24).scale.z = 0.4; }
   if (name === 'Wizard Hat') { add(cyl(0.17,0.17,0.012),0x3b2a8f, 0,0.15,0); add(new THREE.ConeGeometry(0.1,0.3,16),0x3b2a8f, 0,0.3,0); add(new THREE.SphereGeometry(0.025,8,6),0xffd54a, 0,0.45,0); }
   if (name === 'Cowboy Hat') { add(cyl(0.2,0.2,0.012),0x8a5a2b, 0,0.15,0); add(cyl(0.08,0.1,0.11),0x8a5a2b, 0,0.21,0); }
   if (name === 'Horn Helmet') { add(new THREE.SphereGeometry(0.12,16,8,0,6.283,0,1.57),0x9a9aa6, 0,0.1,0); for (const x of [-1,1]) add(new THREE.ConeGeometry(0.03,0.13,8),0xf5f0dc, x*0.13,0.19,0).rotation.z = -x*0.7; }
@@ -1824,7 +1857,7 @@ sign('MONKEY SHOP', 4, 0.8, 0,4.6,-11, 0);
 const coinSign = sign('Coins: '+bank.coins, 1.8, 0.4, 0,2.2,-5, 0);
 sign('Touch an item to buy or wear it', 3, 0.35, 0,1.75,-5, 0, '#ffffff');
 const stands = Object.keys(PRICES).map((name,i) => {
-  const a = i/10*Math.PI*2 + 0.31, x = Math.cos(a)*8, z = Math.sin(a)*8, face = Math.atan2(-x,-z);
+  const a = (i%11)/11*Math.PI*2 + (i < 11 ? 0.31 : 0.6), ring = i < 11 ? 8 : 10.6, x = Math.cos(a)*ring, z = Math.sin(a)*ring, face = Math.atan2(-x,-z);
   block(x,0.35,z, 0.8,0.7,0.8, 0xa0743c);
   const slot = Object.keys(COSMETICS).find(k => COSMETICS[k].includes(name));
   const show3d = cosmetic(name), holder = new THREE.Group();
@@ -2390,7 +2423,7 @@ function updateStories(dt){
     n.g.rotation.y = angle; n.bubble.m.rotation.y = angle;
     n.g.position.y = Math.abs(Math.sin(performance.now()/600))*0.03;
     const t = [0.55,0.95].some(y => touching(new THREE.Vector3(n.g.position.x, y, n.g.position.z), 0.45));
-    if (t && !n.touched) { n.line = (n.line+1) % n.data.lines.length; n.bubble.set(n.data.lines[n.line]); clickSound(); }
+    if (t && !n.touched && !chat.open) openChat(n.data.name, n.g);
     n.touched = t;
   }
   // wandering: the host (or a solo player) steers; a friend copies the position
@@ -2472,12 +2505,12 @@ const stalls = SWORDS.map((w,i) => {
 });
 // arena life: banners, torches and a cheering crowd
 for (let i=0;i<8;i++) for (const side of [-1,1]) { block(side*33.8,4.6,-153+i*8, 0.15,2.2,1.6, i%2 ? 0xd63c3c : 0x3f6fb5); }
-const crowd = Array.from({length:24}, (_,i) => {
+const crowd = Array.from({length:8}, (_,i) => {
   const side = i%2 ? 1 : -1, row = i%3;
   const g = new THREE.Group(); world2.add(g);
   const c = [0xb5733a,0x6b3f55,0x9a8f86,0xc99a4e][i%4];
   lit(new THREE.SphereGeometry(0.3,10,8), c, 0,0.3,0, g); lit(new THREE.SphereGeometry(0.22,10,8), c, 0,0.72,0, g); lit(new THREE.SphereGeometry(0.13,8,6), 0xe8b98a, -side*0.14,0.7,0, g);
-  g.userData = {y:1+row*1.4}; g.position.set(side*(28+row*2), g.userData.y, -148+Math.floor(i/2)*4);
+  g.userData = {y:1+row*1.4}; g.position.set(side*(28+row*2), g.userData.y, -148+Math.floor(i/2)*14);
   return g;
 });
 const arenaFires = [];
@@ -2488,8 +2521,8 @@ function tree(x,z,k){
   if (k%3 === 0) for (let j=0;j<3;j++) cone(x,4+j*1.4,z, 2.8-j*0.7,2.2, 0x2f7d5c);
   else block(x,5.4,z, 4,1.6,4, k%2 ? 0x2e7d32 : 0x66bb6a);
 }
-for (let i=0;i<420;i++) {
-  const a = i*2.39996, r = 220+Math.sqrt(i/420)*700, x = Math.round(Math.cos(a)*r), z = Math.round(Math.sin(a)*r);
+for (let i=0;i<150;i++) {
+  const a = i*2.39996, r = 220+Math.sqrt(i/150)*700, x = Math.round(Math.cos(a)*r), z = Math.round(Math.sin(a)*r);
   if (i%9 === 0) block(x,1,z, 4,2,3, 0x808080); else tree(x,z,i);
 }
 // lighthouse, stone circle, mushrooms, crystals
@@ -2570,7 +2603,7 @@ function updateBig(dt){
     if (near >= 3) r.g.position.set(x, Math.abs(Math.sin(now*3+i))*0.03, z);
     r.bubble.m.position.set(r.g.position.x, 1.55, r.g.position.z); r.bubble.m.rotation.y = Math.atan2(head.x-x, head.z-z);
     const t = touching(new THREE.Vector3(r.g.position.x,0.85,r.g.position.z), 0.45);
-    if (t && !r.touched) { r.bubble.set(r.lines[r.n++ % r.lines.length]); clickSound(); }
+    if (t && !r.touched && !chat.open) openChat(r.name, r.g);
     r.touched = t;
   });
   // sword dealer
@@ -2604,7 +2637,7 @@ function updateBig(dt){
   // fishing
   const wet = playing && hands.some(h => h.grip.visible && Math.hypot(h.mesh.position.x+12, h.mesh.position.z-12) < 4 && h.mesh.position.y < 0.35);
   bobber.position.y = 0.12 + Math.sin(now*(wet && fishTime < 1 ? 20 : 3))*0.05;
-  if (wet && (fishTime -= dt) <= 0) { const c = 3+Math.floor(Math.random()*18); earn(c); announce('You caught a fish! +'+c, 2); fishTime = 4+Math.random()*5; }
+  if (wet && (fishTime -= dt) <= 0) { const c = 3+Math.floor(Math.random()*18); earn(c); quest('fish'); announce('You caught a fish! +'+c, 2); fishTime = 4+Math.random()*5; }
   // mods
   drops.forEach((m,i) => { const t = (now*1.4+i/80)%1; m.visible = eff('Rain') && head.y > 0; m.position.set(head.x+Math.sin(i*12.9)*6, head.y+4-t*7, head.z+Math.cos(i*7.7)*6); });
   swarm.forEach((m,i) => { m.visible = mods['Firefly Swarm']; m.position.set(head.x+Math.sin(now+i*2)*1.5, head.y-0.3+Math.sin(now*1.7+i)*0.6, head.z+Math.cos(now*0.8+i*3)*1.5); });
@@ -2805,10 +2838,9 @@ const fill = lit(new THREE.PlaneGeometry(1,0.05), 0x3ccf7a, 0,0,0.004, loader);
 
 // ---- devlog board in the spawn treehouse (add the newest version at the top) ----
 const DEVLOG = [
-  ['v33', ['Added: this devlog board']],
-  ['v32', ['Added: blasters, secret chests, loading bar', 'Fixed: missing cave walls', 'Fixed: light when jumping underground']],
-  ['v31', ['Added: mod menu categories']],
-  ['v29', ['Added: bigger map, arena, swords, new levels', 'Added: cabin residents, more activities', 'Fixed: dart target posts']]
+  ['v36', ['added a BUNCH of stuff lol', 'treehouse got a upstairs!! go chill', 'u can actually talk to npcs now', 'new hats n stuff, pet frog, campfire', 'pause menu looks way better, fixed some things']],
+  ['v35', ['Removed: some far trees, crowd members and fireflies', 'Changed: simpler leaves and less lag']],
+  ['v34', ['Fixed: plant blocking this board', 'Fixed: tree poking into the treehouse', 'Changed: less lag, shorter view distance']],
 ];
 {
   const p = canvasPlane(3.4,2.3,1020,690), g = p.g;
@@ -2826,13 +2858,299 @@ const DEVLOG = [
   p.m.position.set(-50,5.75,-58.72); world2.add(p.m);
 }
 
+// skip drawing moving props that are far away, and switch off unused flashlights
+const culled = [];
+function uncull(){ for (const o of culled) o.visible = true; culled.length = 0; }
+function cullProps(){
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  for (const o of world2.children) {
+    if (!o.visible || o.position.lengthSq() < 1) continue;
+    if (Math.hypot(o.position.x-head.x, o.position.z-head.z) > 38 || Math.abs(o.position.y-head.y) > 25) { o.visible = false; culled.push(o); }
+  }
+  torch.visible = torch.intensity > 0; friendTorch.visible = friendTorch.intensity > 0;
+}
+flies.forEach(f => f.visible = false);
+// ======== v36: chats, hangout room, pet, campfire, quests, scenery ========
+// ---- conversations: each entry is [what they say, [[your reply, next entry], ...]]
+const BYE = ['See ya!', null];
+const TALK = {
+ 'Old Pip':{start:['Oh, hello! Sit a while?',[['Who are you?','who'],['Any advice?','tip'],['Tell me a story','story'],BYE]],
+  who:['Just an old monkey who likes building.',[['What did you build?','built'],['Back','start']]],
+  built:['The cabin! Three youngsters live there now.',[['That is kind','kind'],['Back','start']]],
+  kind:['A house is better when it is noisy.',[['Back','start'],BYE]],
+  tip:['Push down and back, then lift your hands.',[['Where are coins?','coin'],['Back','start']]],
+  coin:['Darts, the bell, fishing... and secrets.',[['Secrets?','secret'],['Back','start']]],
+  secret:['Look behind things. And above them.',[['Back','start'],BYE]],
+  story:['The first winter, my roof blew away.',[['What did you do?','roof'],['Oh no!','roof']]],
+  roof:['A friend helped. We still share soup.',[['I like soup','soup'],['Back','start']]],
+  soup:['Then you are welcome any time.',[BYE]]},
+ 'Sir Biscuit':{start:['Halt! ...oh, a friendly face.',[['Teach me to duel','duel'],['Why Biscuit?','name'],['Any swords?','sword'],BYE]],
+  duel:['Both walk in. Swing fast. Mind the blocks.',[['How do I win?','win'],['Back','start']]],
+  win:['Strike, step away, strike again.',[['Back','start'],BYE]],
+  name:['I was knighted during snack time.',[['Ha!','ha'],['Back','start']]],
+  ha:['It is a noble snack.',[BYE]],
+  sword:['The dealer behind the castle has fine ones.',[['Which is best?','best'],['Back','start']]],
+  best:['Crystal. If your coin pouch can bear it.',[['Back','start'],BYE]]},
+ 'Nana Fig':{start:['Hello sweet pea! What do you need?',[['Just visiting','visit'],['About the village','town'],['Are you lonely?','alone'],BYE]],
+  visit:['The best reason of all.',[['Back','start'],BYE]],
+  town:['Every door is open here.',[['Why?','why'],['Back','start']]],
+  why:['I lost my keys once. We liked it better.',[['Back','start'],BYE]],
+  alone:['Not with visitors like you.',[['I will come back','back'],['Back','start']]],
+  back:['Bring a friend. There is room.',[BYE]]},
+ 'Dusty':{start:['Howdy! Hot one today.',[['Find treasure?','gold'],['What is up top?','top'],BYE]],
+  gold:['Forty days digging. Found one spoon.',[['A nice spoon?','spoon'],['Keep trying!','try']]],
+  spoon:['The nicest. I named her Shirley.',[['Back','start'],BYE]],
+  try:['Aw, shucks. Maybe day forty one.',[['Back','start'],BYE]],
+  top:['Best view in the desert, partner.',[['Back','start'],BYE]]},
+ 'Frosty Mo':{start:['B-b-brr! Hi there.',[['Why stay here?','stay'],['What is that cave?','cave'],BYE]],
+  stay:['Waiting to hear who won a snowball fight.',[['You won','won'],['Nobody did','tie']]],
+  won:['I KNEW it! Best day in three years.',[BYE]],
+  tie:['A tie... I can live with a tie.',[['Back','start'],BYE]],
+  cave:['Cold wind comes up. And footsteps.',[['Scary','scary'],['Back','start']]],
+  scary:['Take a friend and a flashlight.',[BYE]]},
+ 'Lantern Lu':{start:['Going down? Listen first.',[['What is down there?','what'],['Who is the roller?','bro'],['How do I get out?','out'],BYE]],
+  what:['A beast that hunts what it sees.',[['Can I hide?','hide'],['Back','start']]],
+  hide:['Rocks block its view. Keep your light low.',[['Back','start'],BYE]],
+  bro:['My little brother. He used to laugh a lot.',[['I am sorry','sorry'],['Can we help him?','help']]],
+  sorry:['Thank you. Be gentle if you see him.',[['Back','start'],BYE]],
+  help:['Maybe just being near is enough.',[['Back','start'],BYE]],
+  out:['Open every gate. The last path leads home.',[['Back','start'],BYE]]},
+ 'Mimi':{start:['Welcome to our cabin!',[['What is cooking?','cook'],['Who lives here?','who'],BYE]],
+  cook:['Soup. It is mostly banana.',[['Yum!','yum'],['Um... no thanks','no']]], yum:['You are my new favorite.',[BYE]], no:['More for me then!',[BYE]],
+  who:['Me, Bobo and Nini. Bobo snores.',[['Back','start'],BYE]]},
+ 'Bobo':{start:['Boing! Do you like my hat?',[['It is great','yes'],['Does it fly?','fly'],BYE]],
+  yes:['I like you. You have taste.',[BYE]], fly:['Not yet. I believe in it.',[['Me too','too'],['Back','start']]], too:['Then it has two believers!',[BYE]]},
+ 'Nini':{start:['Shh... oh, you can talk. Hi.',[['What are you reading?','read'],['Tell me a story','story'],BYE]],
+  read:['A mystery. I think the spoon did it.',[['Back','start'],BYE]],
+  story:['Once upon a nap...',[['And then?','then'],['Back','start']]], then:['I woke up. The end.',[BYE]]}
+};
+const chat = {open:false, buttons:[], locked:true, who:null, npc:null};
+const chatGroup = new THREE.Group(); chatGroup.visible = false; scene.add(chatGroup);
+function wrapText(g, text, x, y, width, line){
+  let row = '';
+  for (const word of text.split(' ')) { const next = row ? row+' '+word : word; if (g.measureText(next).width > width && row) { g.fillText(row,x,y); y += line; row = word; } else row = next; }
+  g.fillText(row,x,y);
+}
+function chatPlane(w,h,x,y,paint){
+  const p = canvasPlane(w,h,Math.round(w*900),Math.round(h*900));
+  paint(p.g,p.c.width,p.c.height); p.tex.needsUpdate = true;
+  p.m.position.set(x,y,0); p.m.material.depthTest = false; p.m.renderOrder = 22; chatGroup.add(p.m);
+  return p.m;
+}
+function chatNode(key){
+  const node = TALK[chat.who][key];
+  chatGroup.children.slice().forEach(m => { chatGroup.remove(m); m.material.map.dispose(); });
+  chat.buttons = []; chat.locked = true;
+  chatPlane(0.62,0.2,0,0.14,(g,w,h) => {
+    round(g,0,0,w,h,30,'#ffd54a'); round(g,6,6,w-12,h-12,25,'#23163f');
+    g.textAlign = 'left'; g.fillStyle = '#7fe0a0'; g.font = 'bold 34px sans-serif'; g.fillText(chat.who,28,48);
+    g.fillStyle = '#fff'; g.font = '31px sans-serif'; wrapText(g,node[0],28,94,w-56,38);
+  });
+  node[1].forEach(([label,next],i) => {
+    const m = chatPlane(0.46,0.056,0,0.002-i*0.064,(g,w,h) => {
+      round(g,0,0,w,h,24, next ? '#c9a8ff' : '#ffb09a'); round(g,4,4,w-8,h-8,20, next ? '#4d3385' : '#a8452f');
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 28px sans-serif'; g.fillText(label,w/2,h/2+10,w-30);
+    });
+    chat.buttons.push({m, next});
+  });
+}
+function openChat(who, npc){
+  if (!TALK[who] || sys.visible) return;
+  Object.assign(chat, {open:true, who, npc});
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  const toward = npc.position.clone().sub(head).setY(0).normalize();
+  chatGroup.position.copy(head).addScaledVector(toward,0.55); chatGroup.position.y -= 0.12;
+  chatGroup.lookAt(head.x, chatGroup.position.y, head.z);
+  chatGroup.visible = true; chatNode('start'); clickSound(); quest('talk', who);
+}
+function closeChat(){ chat.open = false; chatGroup.visible = false; }
+function updateChat(){
+  if (!chat.open) return;
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  const right = hands.find(h => h.side === 'right');
+  if (sys.visible || head.distanceTo(chatGroup.position) > 4) return closeChat();
+  if (!right || menu.visible) return;
+  right.dot.visible = right.stick.visible = true;
+  chatGroup.updateMatrixWorld(true);
+  const tip = right.dot.getWorldPosition(new THREE.Vector3());
+  let near = false;
+  for (const b of chat.buttons) {
+    if (over(b.m,tip,0.055)) near = true;
+    b.m.scale.setScalar(over(b.m,tip,0.12) ? 1.08 : 1);
+    if (!chat.locked && over(b.m,tip,0.03)) { clickSound(); if (b.next) chatNode(b.next); else closeChat(); return; }
+  }
+  if (!near) chat.locked = false;
+}
+// ---- quest board in the plaza ----
+const QUESTS = [
+  {id:'talk', text:'Talk to 4 different monkeys', need:4, pay:60},
+  {id:'fish', text:'Catch 3 fish', need:3, pay:50},
+  {id:'roast', text:'Roast 3 marshmallows', need:3, pay:40},
+  {id:'dance', text:'Play the jukebox upstairs', need:1, pay:20},
+  {id:'pet', text:'Pet your frog 5 times', need:5, pay:30}
+];
+const progress = {}, seen = new Set();
+const questBoard = canvasPlane(2.2,1.5,660,450);
+questBoard.m.position.set(-7.6,1.9,-11.8); questBoard.m.rotation.y = 0.57; world2.add(questBoard.m);
+for (const o of [-0.8,0.8]) block(-7.6+Math.cos(0.57)*o,0.7,-11.85-Math.sin(0.57)*o, 0.14,1.4,0.14, 0x6b4423);
+function drawQuests(){
+  const g = questBoard.g; round(g,0,0,660,450,30,'#8a5a2b'); round(g,14,14,632,422,22,'#f5e9c8');
+  g.textAlign = 'center'; g.fillStyle = '#5a3418'; g.font = 'bold 48px sans-serif'; g.fillText('QUESTS',330,70);
+  g.textAlign = 'left'; g.font = '28px sans-serif';
+  QUESTS.forEach((q,i) => {
+    const n = progress[q.id] || 0, done = n >= q.need, y = 132+i*62;
+    g.fillStyle = done ? '#2e8f4a' : '#3a2a18'; g.fillText((done ? '✓ ' : '• ')+q.text,40,y,440);
+    g.fillText(done ? 'done!' : n+'/'+q.need+'  +'+q.pay,500,y,130);
+  });
+  questBoard.tex.needsUpdate = true;
+}
+function quest(id, unique){
+  if (unique) { if (seen.has(id+unique)) return; seen.add(id+unique); }
+  const q = QUESTS.find(o => o.id === id);
+  if (!q || (progress[id] || 0) >= q.need) return;
+  progress[id] = (progress[id] || 0) + 1; drawQuests();
+  if (progress[id] === q.need) { earn(q.pay); announce('Quest done! +'+q.pay, 3); }
+}
+// ---- upstairs hangout ----
+const F = 8;                                                      // upstairs floor height
+block(-55,F+0.35,-58.3, 4.4,0.7,1.5, 0x7a4a9a); block(-55,F+0.95,-58.95, 4.4,0.7,0.4, 0x6a3a8a);      // big couch
+for (const x of [-57.4,-52.6]) block(x,F+0.55,-58.3, 0.4,1.1,1.5, 0x6a3a8a);
+block(-55,F+0.35,-56, 2,0.12,1, 0x8d5a2b); block(-55,F+0.18,-56, 0.3,0.34,0.3, 0x6b4423);
+block(-55,F+0.04,-55.6, 5.5,0.05,4, 0x2f9e8f);
+for (const [x,z,c] of [[-57.6,-54,0xff8c1a],[-52.4,-54,0x3399ff],[-57.4,-48,0xff6fb5],[-54.6,-47,0x3ccf7a]]) {
+  const bag = new THREE.Mesh(new THREE.SphereGeometry(0.62,12,8), new THREE.MeshLambertMaterial({color:c})); bag.scale.y = 0.55; bag.position.set(x,F+0.3,z); scene.add(bag);
+}
+block(-59,F+1.7,-52, 0.12,1.8,3.2, 0x222222);
+const tv = canvasPlane(3,1.6,300,160); tv.m.position.set(-58.9,F+1.7,-52); tv.m.rotation.y = Math.PI/2; world2.add(tv.m);
+let tvTime = 0;
+function drawTv(t){
+  const g = tv.g; g.fillStyle = '#7fd4ff'; g.fillRect(0,0,300,160); g.fillStyle = '#3f9142'; g.fillRect(0,115,300,45);
+  g.fillStyle = '#fff6a8'; g.beginPath(); g.arc(250,35,20,0,7); g.fill();
+  const x = (t*40)%360-30; g.fillStyle = '#ffd54a'; g.fillRect(x,95-Math.abs(Math.sin(t*3))*35,24,24);
+  g.fillStyle = '#23163f'; g.font = 'bold 20px sans-serif'; g.fillText('MONKEY TV',12,26); tv.tex.needsUpdate = true;
+}
+block(-48,F+0.45,-58.5, 2.4,0.9,0.9, 0xa0743c);                    // snack table
+for (let i=0;i<6;i++) lit(new THREE.TorusGeometry(0.13,0.045,6,10,2.2), 0xffe135, -48.9+i*0.36,F+1.0,-58.5, scene);
+block(-50,F+0.7,-45.4, 1,1.4,0.7, 0xb03a2e);                       // jukebox
+const juke = lit(new THREE.SphereGeometry(0.22,10,8), 0xffd54a, -50,F+1.6,-45.4);
+for (let i=0;i<=16;i++) lit(new THREE.SphereGeometry(0.07,6,4), [0xff6fb5,0xffd54a,0x7dfff0,0x9b59ff][i%4], -59+i, F+3.1, -44.9, scene);
+const discoBall = lit(new THREE.IcosahedronGeometry(0.4,0), 0xdfe8ff, -51,F+2.9,-52);
+sign('HANGOUT', 2, 0.4, -51,F+2.6,-59.2);
+let music = false, noteTime = 0, noteAt = 0, jukeTouched = false;
+const TUNE = [262,330,392,330,294,349,440,349,262,330,392,523,440,392,330,294];
+function note(freq, len, loud){
+  if (!audio || mods['Mute'] || !volume) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(loud*[0,0.5,1,1.4][volume],t+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t+len);
+}
+// ---- campfire with marshmallows ----
+const CAMP = new THREE.Vector3(-38,0,-44);
+for (let i=0;i<8;i++) block(CAMP.x+Math.cos(i*0.785)*0.8,0.12,CAMP.z+Math.sin(i*0.785)*0.8, 0.35,0.24,0.35, 0x808080);
+for (const [x,z,w,d] of [[0,2.4,2.6,0.6],[0,-2.4,2.6,0.6],[2.4,0,0.6,2.6]]) block(CAMP.x+x,0.25,CAMP.z+z, w,0.5,d, 0x6b4423);
+const campFlames = [0xff3b00,0xff7a00,0xffc400].map((c,i) => lit(new THREE.ConeGeometry(0.45-i*0.12,1.1-i*0.2,7), c, CAMP.x,0.55-i*0.05,CAMP.z));
+const mallow = lit(new THREE.CylinderGeometry(0.07,0.07,0.11,10), 0xffffff, CAMP.x+1.4,0.9,CAMP.z);
+block(CAMP.x+1.4,0.42,CAMP.z, 0.05,0.84,0.05, 0xa0743c);
+sign('CAMPFIRE: grab the marshmallow, hold it over the fire', 3.8, 0.35, CAMP.x,2.3,CAMP.z-2.4);
+let roast = 0, mallowHand = null;
+// ---- pet frog that hops after you ----
+const frog = new THREE.Group(); world2.add(frog);
+lit(new THREE.SphereGeometry(0.17,12,10), 0x4fbf5f, 0,0.13,0, frog).scale.set(1,0.75,1.15);
+for (const x of [-0.08,0.08]) { lit(new THREE.SphereGeometry(0.058,8,6), 0x4fbf5f, x,0.27,0.09, frog); lit(new THREE.SphereGeometry(0.028,8,6), 0x111111, x,0.28,0.14, frog); lit(new THREE.SphereGeometry(0.06,8,6), 0x3a9a4a, x*2,0.05,-0.06, frog).scale.set(1,0.6,1.5); }
+frog.position.set(SPAWN.x+1.5, SPAWN.y, SPAWN.z);
+let frogPet = false, frogJoy = 0;
+// ---- kick hammer ----
+const hammer = new THREE.Group(); hammer.visible = false; world2.add(hammer);
+lit(new THREE.CylinderGeometry(0.022,0.022,0.55,8), 0x6b4423, 0,0,-0.2, hammer).rotation.x = Math.PI/2;
+lit(new THREE.BoxGeometry(0.34,0.18,0.18), 0x8c949f, 0,0,-0.52, hammer);
+for (const x of [-0.18,0.18]) lit(new THREE.BoxGeometry(0.03,0.21,0.21), 0xffd54a, x,0,-0.52, hammer);
+let hammerWait = 0;
+const lastHead = new THREE.Vector3();
+function kicked(){
+  announce('You were kicked from the room', 4);
+  leaveRoom('You were kicked');
+  renderer.xr.getSession()?.end();
+  document.body.insertAdjacentHTML('afterbegin','<p style="position:fixed;z-index:50;background:#fff;color:#b00;padding:12px;font:bold 20px sans-serif">You were kicked from the room.</p>');
+}
+// ---- little extra scenery: grass, flowers, butterflies, fountain ----
+const decor = new THREE.Group(); scene.add(decor);
+function sprinkle(count, geo, color, height){
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({color}), count), o = new THREE.Object3D();
+  for (let i=0;i<count;i++) {
+    const a = i*2.39996, r = 13+Math.sqrt((i+0.5)/count)*55, x = Math.cos(a)*r, z = Math.sin(a)*r;
+    o.position.set(x,height,z); o.rotation.y = i; o.scale.setScalar(0.7+(i%5)*0.15); o.updateMatrix(); m.setMatrixAt(i,o.matrix);
+  }
+  decor.add(m);
+}
+sprinkle(500, new THREE.ConeGeometry(0.07,0.3,4), 0x3f8f3f, 0.13);
+sprinkle(90, new THREE.IcosahedronGeometry(0.08,0), 0xff6fb5, 0.22);
+sprinkle(71, new THREE.IcosahedronGeometry(0.07,0), 0xffe066, 0.2);
+const butterflies = Array.from({length:8}, (_,i) => { const g = new THREE.Group(); world2.add(g);
+  for (const x of [-1,1]) lit(new THREE.CircleGeometry(0.08,8), [0xff8c1a,0x7dfff0,0xff6fb5,0xc58bff][i%4], x*0.07,0,0, g).material.side = THREE.DoubleSide;
+  g.position.set(Math.sin(i*2.1)*20, 1.4, Math.cos(i*2.1)*20); g.userData.home = g.position.clone(); return g; });
+block(-18,0.3,6, 4,0.6,4, 0x9a9aa6); block(-18,1.1,6, 0.6,1.6,0.6, 0xcfc6b8); block(-18,1.95,6, 1.6,0.2,1.6, 0x9a9aa6);
+const spray = Array.from({length:24}, () => lit(new THREE.SphereGeometry(0.06,6,4), 0x7fd4ff, -18,2,6));
+drawQuests(); drawTv(0);
+let fishSeen = 0;
+function updateNew(dt){
+  const now = performance.now()/1000;
+  const head = camera.getWorldPosition(new THREE.Vector3()), playing = renderer.xr.isPresenting && sized;
+  // jukebox and hangout
+  const jt = touching(juke.position, 0.5) || touching(new THREE.Vector3(-50,F+1.1,-45.8), 0.5);
+  if (jt && !jukeTouched) { music = !music; clickSound(); if (music) quest('dance'); }
+  jukeTouched = jt;
+  const upstairs = head.distanceTo(juke.position) < 20 && head.y > 7;
+  if (music && upstairs && (noteTime -= dt) <= 0) { noteTime = 0.34; note(TUNE[noteAt%16], 0.45, 0.07); if (noteAt%4 === 0) note(TUNE[noteAt%16]/4, 0.8, 0.08); noteAt++; }
+  juke.material.color.setHSL(music ? (now*0.6)%1 : 0.13, 0.9, 0.6);
+  discoBall.rotation.y = now*(music ? 2 : 0.3);
+  if (head.distanceTo(tv.m.position) < 14 && (tvTime -= dt) <= 0) { tvTime = 0.15; drawTv(now); }
+  // campfire
+  campFlames.forEach((f,i) => { f.scale.y = 1+Math.sin(now*13+i*2)*0.18; f.rotation.y = now*(i+1); });
+  if (playing && !mallowHand) mallowHand = hands.find(h => h.grip.visible && h.mesh.position.distanceTo(mallow.position) < 0.22) || null;
+  if (mallowHand) {
+    mallow.position.copy(mallowHand.mesh.position); mallow.position.y += 0.13;
+    if (Math.hypot(mallow.position.x-CAMP.x, mallow.position.z-CAMP.z) < 0.9 && mallow.position.y < 1.8) roast += dt;
+    mallow.material.color.setHSL(0.09, roast > 0.3 ? 0.7 : 0, Math.max(0.25, 1-roast*0.17));
+    if (roast > 3) { earn(3); quest('roast'); announce('Perfectly toasted! +3', 2); roast = 0; mallowHand = null; mallow.position.set(CAMP.x+1.4,0.9,CAMP.z); mallow.material.color.set(0xffffff); }
+    else if (head.distanceTo(CAMP) > 8) { mallowHand = null; roast = 0; mallow.position.set(CAMP.x+1.4,0.9,CAMP.z); mallow.material.color.set(0xffffff); }
+  }
+  // frog follows on the ground or floor you are on
+  const gap = Math.hypot(head.x-frog.position.x, head.z-frog.position.z);
+  if (gap > 14 || Math.abs(frog.position.y-rig.position.y) > 3) frog.position.set(head.x+1, rig.position.y, head.z+1);
+  else if (gap > 1.4) { frog.position.x += (head.x-frog.position.x)/gap*2.2*dt; frog.position.z += (head.z-frog.position.z)/gap*2.2*dt; }
+  frogJoy = Math.max(0, frogJoy-dt);
+  frog.position.y += (rig.position.y-frog.position.y)*Math.min(1,dt*3);
+  frog.children[0].position.y = 0.13 + (gap > 1.4 || frogJoy > 0 ? Math.abs(Math.sin(now*9))*0.18 : 0);
+  frog.rotation.y = Math.atan2(head.x-frog.position.x, head.z-frog.position.z);
+  const petting = touching(new THREE.Vector3(frog.position.x, frog.position.y+0.2, frog.position.z), 0.3);
+  if (petting && !frogPet) { frogJoy = 1; note(520,0.15,0.1); note(780,0.2,0.08); quest('pet'); }
+  frogPet = petting;
+  butterflies.forEach((g,i) => { const h = g.userData.home; g.position.set(h.x+Math.sin(now*0.5+i)*3, 1.3+Math.sin(now*2+i)*0.4, h.z+Math.cos(now*0.4+i*2)*3); g.rotation.y = now*0.5+i; g.children.forEach((w,k) => w.rotation.y = (k ? -1 : 1)*Math.sin(now*14+i)); });
+  spray.forEach((m,i) => { const t = (now*0.8+i/24)%1; m.position.set(-18+Math.cos(i*2.4)*t*1.4, 2.1+t*2-t*t*3.2, 6+Math.sin(i*2.4)*t*1.4); });
+  // kick hammer
+  const right = hands.find(h => h.side === 'right');
+  hammer.visible = isOwner && mods['Kick Hammer'] && !!right && !menu.visible && !sys.visible;
+  hammerWait -= dt;
+  if (hammer.visible) {
+    mySword.visible = false;
+    hammer.position.copy(right.mesh.position); hammer.quaternion.copy(right.mesh.quaternion);
+    const tip = hammer.position.clone().addScaledVector(new THREE.Vector3(0,0,-1).applyQuaternion(hammer.quaternion), 0.52);
+    const speed = tip.clone().sub(rig.position).distanceTo(lastHead)/dt; lastHead.copy(tip).sub(rig.position);
+    if (hammerWait <= 0 && speed > 1.5 && friend.visible && (tip.distanceTo(friendSkull.position) < 0.4 || tip.distanceTo(friendTorso.position) < 0.4)) {
+      hammerWait = 3; send({t:'kick'}); thud(60,500,0.5,0.25,0.5); announce('BONK! Kicked.', 3);
+    }
+  }
+  updateChat();
+}
+
 const chunks = [];
 let chunkWait = 0;
 function cullChunks(){
   if (--chunkWait > 0) return;
   chunkWait = 15;
   const head = camera.getWorldPosition(new THREE.Vector3());
-  for (const m of chunks) { const b = m.userData.chunk; m.visible = Math.hypot(b.center.x-head.x, b.center.z-head.z) - b.radius < 230 && (head.y > -4 || b.center.y - b.radius < 1); }
+  for (const m of chunks) { const b = m.userData.chunk; m.visible = Math.hypot(b.center.x-head.x, b.center.z-head.z) - b.radius < 150 && (head.y > -4 || b.center.y - b.radius < 1); }
 }
 // join all still scenery of one color into one shape per area: far fewer draw calls
 {
@@ -2863,6 +3181,7 @@ addEventListener('error', e => document.body.insertAdjacentHTML('afterbegin',
   '<p style="position:fixed;background:#fff;color:#c00">Error: '+e.message+'</p>'));
 
 renderer.setAnimationLoop(() => {
+  uncull();
   const dt = THREE.MathUtils.clamp(clock.getDelta(), 0.001, 0.05) * (mods['Slow Motion'] ? 0.4 : 1);
   if (renderer.xr.isPresenting) {
     if (!sized && ++frames > 20) { body3.position.y = EYE - (camera.position.y > 0.3 ? camera.position.y : EYE); body3.userData.lift = 0; sized = true; }
@@ -2972,11 +3291,13 @@ renderer.setAnimationLoop(() => {
   updateStories(dt);
   updateBig(dt);
   updateGuns(dt);
+  updateNew(dt);
   const done = Math.min(1, introTime/3.5);
   fill.scale.x = Math.max(0.01, done); fill.position.x = -(1-done)/2;
   cullChunks();
   const now = performance.now()/1000;
   flies.forEach((f,i) => { f.position.y = 0.8+(i%5)*0.5 + Math.sin(now+i)*0.3; });
+  cullProps();
   renderer.render(scene, camera);
 });
 
