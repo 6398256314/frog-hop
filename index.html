@@ -74,7 +74,17 @@ function block(x,y,z,w,h,d,color){
   }
 }
 block(-502,-0.5,0, 996,1,2000, 0x55aa55);       // ground, with a hole for the cave stairs
-block(502,-0.5,0, 996,1,2000, 0x55aa55);
+const LAKE = {x:600, z:-600, h:70};              // swimmable lake around the lighthouse
+block(267,-0.5,0, 526,1,2000, 0x55aa55);
+block(835,-0.5,0, 330,1,2000, 0x55aa55);
+block(600,-0.5,-835, 140,1,330, 0x55aa55);
+block(600,-0.5,235, 140,1,1530, 0x55aa55);
+block(600,-0.5,-600, 40,1,40, 0x55aa55);                                  // the island
+block(600,-4,-600, 140,1,140, 0xe3c16f);                                  // sandy lake floor
+for (const [a,b,top] of [[0,7,-0.8],[7,14,-1.8],[14,21,-2.8]]) {          // shallow steps down from the shore
+  const o = LAKE.h-a, i = LAKE.h-b, h = top+3.5;
+  for (const [x0,x1,z0,z1] of [[-o,o,i,o],[-o,o,-o,-i],[-o,-i,-i,i],[i,o,-i,i]]) block(LAKE.x+(x0+x1)/2, top-h/2, LAKE.z+(z0+z1)/2, x1-x0, h, z1-z0, 0xe3c16f);
+}
 block(0,-0.5,-409, 8,1,1182, 0x55aa55);
 block(0,-0.5,598, 8,1,804, 0x55aa55);
 for (const [x,z] of [[-1000,0],[1000,0]]) block(x,2,z, 1,4,2000, 0x335533);
@@ -163,7 +173,7 @@ function surfacePoint(p, b){
   return out;
 }
 
-const velocity = new THREE.Vector3();
+const velocity = new THREE.Vector3(), lastBody = new THREE.Vector3(0,-999,0);
 let audio;
 renderer.xr.addEventListener('sessionstart', () => { audio ||= new AudioContext(); audio.resume(); });
 // [tone pitch, noise brightness, length, loudness, noise amount]
@@ -214,9 +224,9 @@ const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'
   'Tall':false,'Tiny':false,'Disco Sky':false,'Mute':false,
   'Banana Rain':false,'Bubbles':false,'Confetti':false,'Rocket Feet':false,'Giant Monkey':false,
   'Grapple':false,'Dash':false,'Slow Motion':false,'Snowfall':false,'Full Bright':false,'Show Buttons':false,'Hyper Fly':false,'Golden Monkey':false,
-  'Calm Monster':false,'Mega Jump':false,'Sparkles':false,'Big Head':false,'Hover':false,'Block Builder':false,'Paint':false,'Sticky Climb':false,
+  'Calm Monster':false,'Mega Jump':false,'Sparkles':false,'Big Head':false,'Hover':false,'Block Builder':false,'Paint':false,
   'Aim Teleport':false,'Super Speed':false,'Stun Monster':false,'Find Monster':false,'Fireworks':false,'Meteor Shower':false,
-  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Balloon Friend':false,'Send To Cave':false,'Send Home':false,'Sky Drop':false,'Chicken Noise':false,'Ghost Scare':false,'Sneeze':false,'Disco Friend':false,'Neon Trail':false,'Hearts':false,'Party Mode':false,'Super Bounce':false,'Ice Skates':false,'Star Trail':false,'Radar':false,'Quick Heal':false,'Go To Friend':false,'Money Printer':false,'Unlock All':false,'Mighty Sword':false,'Giant Sword':false,'Tornado':false,'Dragon Breath':false,'UFO':false,'Starfall':false,'Next Level':false,'Rain':false,'Firefly Swarm':false,'Glide':false,'Rocket Jump':false,'Freeze Creatures':false,'Return Home':false,'Open All Gates':false,'Coin Shower':false,'Moon Gravity':false,'Disco Floor':false,'Kick Hammer':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Balloon Friend':false,'Send To Cave':false,'Send Home':false,'Sky Drop':false,'Chicken Noise':false,'Ghost Scare':false,'Sneeze':false,'Disco Friend':false,'Neon Trail':false,'Hearts':false,'Party Mode':false,'Super Bounce':false,'Ice Skates':false,'Star Trail':false,'Radar':false,'Quick Heal':false,'Go To Friend':false,'Money Printer':false,'Unlock All':false,'Mighty Sword':false,'Giant Sword':false,'Tornado':false,'Dragon Breath':false,'UFO':false,'Starfall':false,'Next Level':false,'Rain':false,'Firefly Swarm':false,'Glide':false,'Rocket Jump':false,'Freeze Creatures':false,'Return Home':false,'Open All Gates':false,'Coin Shower':false,'Moon Gravity':false,'Disco Floor':false,'Kick Hammer':false,'Lanterns':false,'Slow Fall':false,'Butterfly Swarm':false,'Pulse Ring':false,'Feather Fall':false,'Zero G':false,'Double Jump':false,'Rapid Fire':false,'Double Coins':false,'Triple Jump':false,'One Shot':false,'Mega Coins':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
@@ -234,15 +244,15 @@ const authDone = (async () => {
 let page = 0, cat = null, tier = 'Basic', trollOpen = false, xHeld = false, xTimes = [];
 const TROLLS = ['Balloon Friend','Send To Cave','Send Home','Sky Drop','Chicken Noise','Ghost Scare','Sneeze','Disco Friend','Launch Friend','Freeze Friend','Bring Friend','Banana Attack','Fart Sound','Fake Growl','Lights Out','Shrink Friend'];
 const TIERS = {     // each level up has stronger powers
-  'Basic':['Rain','Firefly Swarm','Neon Trail','Hearts','Party Mode','Low Gravity','Big Hands','Big Head','Rainbow','Sparkles','Bubbles','Confetti','Night','Mute','Go Home','All Off'],
-  'Beta Tester':['Glide','Rocket Jump','Super Bounce','Ice Skates','Star Trail','Super Jump','Long Arms','Platforms','Block Builder','Paint','Sticky Climb','Hover','Moon Jump','Dash','Bouncy','Tall','Tiny','Slow Motion','Banana Rain','Snowfall','All Off'],
-  'Moderator':['Freeze Creatures','Return Home','Radar','Quick Heal','Go To Friend','Fly','Speed','Super Speed','No Clip','Grapple','Rocket Feet','Aim Teleport','Freeze','Full Bright','Show Buttons','Find Monster','Stun Monster','Go Home','All Off'],
-  'Owner':['Kick Hammer','Open All Gates','Coin Shower','Moon Gravity','Disco Floor','Money Printer','Unlock All','Mighty Sword','Giant Sword','Tornado','Dragon Breath','UFO','Starfall','Next Level','God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
+  'Basic':['Lanterns','Slow Fall','Butterfly Swarm','Pulse Ring','Rain','Firefly Swarm','Neon Trail','Hearts','Party Mode','Low Gravity','Big Hands','Big Head','Rainbow','Sparkles','Bubbles','Confetti','Night','Mute','Go Home','All Off'],
+  'Beta Tester':['Feather Fall','Zero G','Double Jump','Glide','Rocket Jump','Super Bounce','Ice Skates','Star Trail','Super Jump','Long Arms','Platforms','Block Builder','Paint','Hover','Moon Jump','Dash','Bouncy','Tall','Tiny','Slow Motion','Banana Rain','Snowfall','All Off'],
+  'Moderator':['Triple Jump','Rapid Fire','Double Coins','Freeze Creatures','Return Home','Radar','Quick Heal','Go To Friend','Fly','Speed','Super Speed','No Clip','Grapple','Rocket Feet','Aim Teleport','Freeze','Full Bright','Show Buttons','Find Monster','Stun Monster','Go Home','All Off'],
+  'Owner':['Kick Hammer','One Shot','Mega Coins','Rapid Fire','Triple Jump','Double Jump','Feather Fall','Zero G','Lanterns','Butterfly Swarm','Pulse Ring','Open All Gates','Coin Shower','Moon Gravity','Disco Floor','Money Printer','Unlock All','Mighty Sword','Giant Sword','Tornado','Dragon Breath','UFO','Starfall','Next Level','God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
 };
 const CATS = {
-  'Player':['Fly','Hyper Fly','Speed','Super Speed','Sonic Speed','Super Jump','Mega Jump','Moon Jump','Rocket Jump','Long Arms','Mega Reach','Low Gravity','Moon Gravity','Glide','Hover','Dash','Bouncy','Super Bounce','Ice Skates','Grapple','Rocket Feet','No Clip','Sky Lift','Wall Walk','Wings','Sticky Climb','Freeze','Tall','Tiny','Slow Motion','Aim Teleport'],
-  'Visual':['Rainbow','Big Hands','Giant Paws','Big Head','Golden Monkey','Giant Monkey','Night','Disco Sky','Disco Floor','Rainbow World','Party Mode','Aurora','Neon Trail','Star Trail','Sparkles','Hearts','Bubbles','Confetti','Snowfall','Rain','Banana Rain','Firefly Swarm','Full Bright','Power Rings','Banana Halo','Gem Rain','Starfall','Coin Shower'],
-  'Fun':['Platforms','Block Builder','Paint','Fireballs','Lightning','Shockwave','Black Hole','Tornado','Dragon Breath','UFO','Meteor Shower','Fireworks','Monkey Clones','Bring Bot','Pet Monster','Mighty Sword','Giant Sword'],
+  'Player':['Slow Fall','Feather Fall','Zero G','Double Jump','Triple Jump','Fly','Hyper Fly','Speed','Super Speed','Sonic Speed','Super Jump','Mega Jump','Moon Jump','Rocket Jump','Long Arms','Mega Reach','Low Gravity','Moon Gravity','Glide','Hover','Dash','Bouncy','Super Bounce','Ice Skates','Grapple','Rocket Feet','No Clip','Sky Lift','Wall Walk','Wings','Freeze','Tall','Tiny','Slow Motion','Aim Teleport'],
+  'Visual':['Lanterns','Butterfly Swarm','Pulse Ring','Rainbow','Big Hands','Giant Paws','Big Head','Golden Monkey','Giant Monkey','Night','Disco Sky','Disco Floor','Rainbow World','Party Mode','Aurora','Neon Trail','Star Trail','Sparkles','Hearts','Bubbles','Confetti','Snowfall','Rain','Banana Rain','Firefly Swarm','Full Bright','Power Rings','Banana Halo','Gem Rain','Starfall','Coin Shower'],
+  'Fun':['Rapid Fire','One Shot','Platforms','Block Builder','Paint','Fireballs','Lightning','Shockwave','Black Hole','Tornado','Dragon Breath','UFO','Meteor Shower','Fireworks','Monkey Clones','Bring Bot','Pet Monster','Mighty Sword','Giant Sword'],
   'Tools':['Kick Hammer','Go Home','Return Home','Go To Friend','Mute','All Off']
 };                                                   // anything not listed goes under Powers
 const catOf = m => Object.keys(CATS).find(k => CATS[k].includes(m)) || 'Powers';
@@ -870,7 +880,7 @@ function show(name){
     Object.keys(SKIES).forEach((label,i) => row(label, i, () => setSky(label)));
     back();
   } else if (name === 'help') {
-    ['Swing arms: move','Grip: climb','Hold X: mod menu','A: fly (Fly mod)','Right stick: snap turn','Left stick click: this menu']
+    ['Swing arms: move','Push off walls: climb','Hold X: mod menu','A: fly (Fly mod)','Right stick: snap turn','Left stick click: this menu']
       .forEach((t,i) => row(t, i, () => {}, '#2a1a4d'));
     back();
   } else if (name === 'color') {
@@ -1024,7 +1034,7 @@ function glowBall(parent,r,x,y,z,color){
 }
 
 // ---- friendly bot ----
-const bot = new THREE.Group(); bot.position.set(0,0,-2); scene.add(bot);
+const bot = new THREE.Group(); bot.position.set(0,0,-3); scene.add(bot);
 {
   const metal = new THREE.MeshLambertMaterial({color:0x9fd8e8}), dark = new THREE.MeshLambertMaterial({color:0x2b3a55});
   const add = (geo,mat,x,y,z) => { const m = new THREE.Mesh(geo,mat); m.position.set(x,y,z); bot.add(m); return m; };
@@ -1049,7 +1059,7 @@ function say(text){
 say(LINES[0]);
 
 // ---- the cave, behind the winter land ----
-function inHole(p){ return p.x > -4 && p.x < 4 && p.z > 182 && p.z < 196; }
+function inHole(p){ return (p.x > -4 && p.x < 4 && p.z > 182 && p.z < 196) || (Math.abs(p.x-LAKE.x) < LAKE.h && Math.abs(p.z-LAKE.z) < LAKE.h && Math.max(Math.abs(p.x-LAKE.x), Math.abs(p.z-LAKE.z)) > 20); }
 {
   const R = 0x4a4452, R2 = 0x38333f;
   for (let i=0;i<18;i++) { const top = -(i+1)*0.5; block(0, (top-10)/2, 182.4+i*0.7, 8,top+10,0.72, R); }   // stairs down
@@ -1216,7 +1226,7 @@ function canSee(p, lit){
 }
 function runMonster(dt, head, playing, depth){
   const inside = playing && depth > 0.9 && head.x > 6;
-  const calm = eff('Calm Monster') || eff('Time Stop') || eff('Pet Monster') || stunned > 0 || foundCount() >= 4;
+  const calm = eff('Calm Monster') || eff('Time Stop') || eff('Pet Monster') || stunned > 0 || foundCount() >= 4 || monster.userData.dead > 0;
   const guest = net.conn?.open && !net.isHost;                         // the host runs the monster for both
   if (!guest && !calm) {
     const players = [];
@@ -1233,7 +1243,7 @@ function runMonster(dt, head, playing, depth){
     if (to.length() < 0.6) { if (ai.state === 'patrol') newGoal(); }
     else {
       to.normalize();
-      const speed = (ai.state === 'chase' ? 3 : 1.3) * dt, m = monster.position;
+      const speed = (ai.state === 'chase' ? 3.8 : 1.8) * dt, m = monster.position;
       const nx = m.x + to.x*speed, nz = m.z + to.z*speed;
       if (!blocked(nx,nz)) { m.x = nx; m.z = nz; }
       else if (!blocked(nx,m.z) && Math.abs(to.x) > 0.2) m.x = nx;
@@ -1374,6 +1384,7 @@ function onData(c, m){
   else if (m.t === 'hit') hurt(+m.d || 0);
   else if (m.t === 'shot') gotShot(m);
   else if (m.t === 'kick') kicked();
+  else if (m.t === 'mhit') hurtBeast(m.n, m.d);
   else if (m.t === 'tagged') { earn(20); announce('You tagged your friend! +20', 3); }
   else if (m.t === 'ko') { if (duel.state === 'fight' || duel.state === 'count') { duel.state = 'fight'; endDuel(true); warp(0, 0.4, -84); } }
 }
@@ -1602,9 +1613,6 @@ function updateExtra(dt){
   }
   if (!mods['Block Builder']) while (builds.length) { const old = builds.pop(); extra.remove(old.m); solids.splice(solids.indexOf(old.box),1); }
   if (!mods['Paint']) while (paint.length) extra.remove(paint.pop());
-  if (mods['Sticky Climb']) for (const h of hands) {          // touch any surface to hang on, no grip needed
-    if (h.anchor && h.last && velocity.y < 0) velocity.set(0,0,0);
-  }
   if (mods['Hover'] && !wasHolding) velocity.y = 0;
   sparkle.forEach((m,i) => {
     const h = hands[i%2], t = (now*1.5 + i/30) % 1;
@@ -1637,7 +1645,7 @@ function updateExtra(dt){
   hemi.color.set(0xffffff);
   if (eff('Rainbow World')) hemi.color.setHSL((now/5)%1, 0.9, 0.6);
   if (mods['Bring Bot']) bot.position.set(head.x + 1, head.y - 1.1, head.z - 1);
-  else { bot.position.x = 0; bot.position.z = -2; }
+  else { bot.position.x = 0; bot.position.z = -3; }
   findMark.visible = mods['Find Monster'];
   findMark.position.copy(monster.position); findMark.position.y += 2.4;
 }
@@ -1845,7 +1853,7 @@ function warp(x,y,z){
   rig.position.x += x-head.x; rig.position.z += z-head.z; rig.position.y = y; velocity.set(0,0,0);
   for (const h of hands) { h.anchor = null; h.last = null; h.climbing = false; }
 }
-function earn(n){ bank.coins += n; saveBank(); coinSign.set('Coins: '+bank.coins); clickSound(); }
+function earn(n){ bank.coins += n*(mods['Mega Coins'] ? 5 : mods['Double Coins'] ? 2 : 1); saveBank(); coinSign.set('Coins: '+bank.coins); clickSound(); }
 
 // ---- the big shop in the middle ----
 for (let i=0;i<8;i++) { const a = i/8*Math.PI*2 + 0.39; block(Math.cos(a)*12.5, 3, Math.sin(a)*12.5, 0.6,6,0.6, 0x6b4423); }
@@ -2019,10 +2027,10 @@ lit(new THREE.SphereGeometry(0.8,14,10), 0x24122e, 0,0,-0.5, mother); lit(new TH
 for (let i=0;i<8;i++) lit(new THREE.SphereGeometry(0.07,6,4), 0xff33aa, -0.24+(i%4)*0.16, 0.12+Math.floor(i/4)*0.17, 0.82, mother);
 const motherLegs = Array.from({length:8}, (_,i) => { const x = i<4 ? -1 : 1, g = new THREE.Group(); g.position.set(x*0.45,0,-0.7+(i%4)*0.4); mother.add(g);
   lit(new THREE.CylinderGeometry(0.07,0.03,1.7,5), 0x1a0c22, x*0.7,-0.3,0, g).rotation.z = x*1.0; return g; });
-LEVELS[0].creature = ghost; LEVELS[0].home = new THREE.Vector3(60,-8,75); LEVELS[0].speed = 3.2;
-LEVELS[1].creature = crawler; LEVELS[1].home = new THREE.Vector3(-45,-8,85); LEVELS[1].speed = 2.3;
-LEVELS[2].creature = lurker; LEVELS[2].home = new THREE.Vector3(-185,-8,85); LEVELS[2].speed = 2.7;
-LEVELS[3].creature = mother; LEVELS[3].home = new THREE.Vector3(-165,-8,170); LEVELS[3].speed = 2.0;
+LEVELS[0].creature = ghost; LEVELS[0].home = new THREE.Vector3(60,-8,75); LEVELS[0].speed = 3.8;
+LEVELS[1].creature = crawler; LEVELS[1].home = new THREE.Vector3(-45,-8,85); LEVELS[1].speed = 3.4;
+LEVELS[2].creature = lurker; LEVELS[2].home = new THREE.Vector3(-185,-8,85); LEVELS[2].speed = 3.2;
+LEVELS[3].creature = mother; LEVELS[3].home = new THREE.Vector3(-165,-8,170); LEVELS[3].speed = 2.6;
 lurker.position.copy(LEVELS[2].home); mother.position.copy(LEVELS[3].home);
 function takeItem(n,i){
   const L = LEVELS[n], it = L?.items[i];
@@ -2076,7 +2084,7 @@ function updateHorror(dt){
       if (playing && levelAt(head) === L && !mods['God Mode']) players.push({p:head, look});
       if (friendHead && levelAt(friendHead) === L && !friendMods.has('God Mode')) players.push({p:friendHead, look:friendLook});
       c.position.x = THREE.MathUtils.clamp(c.position.x, L.x0+1, L.x1-1); c.position.z = THREE.MathUtils.clamp(c.position.z, L.z0+1, L.z1-1);
-      if (!players.length || calm) return;
+      if (!players.length || calm || c.userData.dead > 0) return;
       const watched = c === ghost && players.some(t => { const to = c.position.clone().sub(t.p); return to.length() < 22 && to.normalize().dot(t.look) > 0.7; });
       if (watched) return;
       const t = players.sort((a,b) => a.p.distanceTo(c.position)-b.p.distanceTo(c.position))[0];
@@ -2089,7 +2097,7 @@ function updateHorror(dt){
   const L = playing ? levelAt(head) : undefined;
   if (L) {
     const c = L.creature;
-    if (!mods['God Mode'] && !calm && Math.hypot(head.x-c.position.x, head.z-c.position.z) < 1.1) {   // caught
+    if (!mods['God Mode'] && !calm && !(c.userData.dead > 0) && Math.hypot(head.x-c.position.x, head.z-c.position.z) < 1.1) {   // caught
       go(L.start); c.position.copy(L.home); send({t:'relevel', n:L.n-2}); resetLevel(L.n-2);
     }
     if ((whisper -= dt) <= 0) { whisper = 1.5+Math.random()*3; thud(...{2:[700,3000],3:[45,220],4:[160,500],5:[900,5000]}[L.n], 0.8, mods['Mute'] ? 0 : 0.07, 0.9); }
@@ -2383,7 +2391,7 @@ const STORIES = [
     'Oh! A visitor. Sit a while.', 'I built that cabin one plank at a time.', 'The first winter, the roof blew clean off.', 'A friend helped me fix it. We still share soup.', 'Cozy is better with company.']},
   {name:'Sir Biscuit', fur:0xb5733a, at:[-8,-85], wear:[['head','Horn Helmet'],['body','Royal Cape']], lines:[
     'Halt! ...Oh, you look friendly.', 'I guarded this arena for ten summers.', 'I once lost a duel to a very small knight.', 'He bowed after. So I bowed too.', 'Win kindly. Lose kindly. Then rematch!']},
-  {name:'Nana Fig', fur:0x6b3f55, at:[102,-8], wear:[['head','Party Hat'],['body','Bow Tie']], lines:[
+  {name:'Nana Fig', fur:0x6b3f55, at:[102,-11], wear:[['head','Party Hat'],['body','Bow Tie']], lines:[
     'Hello, sweet pea!', 'Every house here has an open door.', 'It started when I lost my keys.', 'The village liked it so much, we kept it.', 'Go on, peek inside. I baked nothing, sorry.']},
   {name:'Dusty', fur:0xc99a4e, at:[-103,6], wear:[['head','Cowboy Hat']], lines:[
     'Howdy. Hot one today.', 'I came to dig for treasure in that pyramid.', 'Forty days of digging. Found one spoon.', 'A really nice spoon, though.', 'Climb to the top. The view is the treasure.']},
@@ -2400,18 +2408,34 @@ const storytellers = STORIES.map(data => {
   return n;
 });
 // ---- the rolling little monkey in the cave ----
-const roller = new THREE.Group(); roller.position.set(20,-8.82,150); world2.add(roller);
+const roller = new THREE.Group(); roller.position.set(20,-8.86,150); world2.add(roller);
 const rollBody = new THREE.Group(); world2.add(rollBody);
-const grimy = new THREE.MeshLambertMaterial({color:0x4a3b33, emissive:0x120806});
-rollBody.scale.setScalar(0.6); bit(rollBody,grimy,0.27,0,0,0); bit(rollBody,grimy,0.18,0,0.24,0.1);
-for (const x of [-1,1]) { bit(rollBody,grimy,0.07,x*0.18,0.3,0.08); bit(rollBody,new THREE.MeshBasicMaterial({color:0xf4f4dd}),0.035,x*0.065,0.28,0.26); bit(rollBody,grimy,0.09,x*0.15,-0.2,0.08, 1,0.8,1.5); }
+const grimy = new THREE.MeshLambertMaterial({color:0xc98a52, emissive:0x2a1a0e});
+const tummy = new THREE.MeshLambertMaterial({color:0xf3cfa0, emissive:0x3a2a18});
+const eyeDark = new THREE.MeshBasicMaterial({color:0x1c120c}), shine = new THREE.MeshBasicMaterial({color:0xffffff}), rosy = new THREE.MeshBasicMaterial({color:0xff7d97});
+rollBody.scale.setScalar(0.5); bit(rollBody,grimy,0.27,0,0,0);
+bit(rollBody,tummy,0.19,0,-0.02,0.12, 1.1,1,0.8);                                    // soft face
+for (const x of [-1,1]) {
+  bit(rollBody,grimy,0.1,x*0.24,0.17,0); bit(rollBody,tummy,0.062,x*0.255,0.18,0.055);   // big round ears
+  bit(rollBody,eyeDark,0.052,x*0.085,0.045,0.258); bit(rollBody,shine,0.019,x*0.07,0.068,0.305);
+  bit(rollBody,rosy,0.034,x*0.15,-0.045,0.235, 1.2,0.7,0.6);
+  bit(rollBody,tummy,0.07,x*0.13,-0.24,0.1, 1,0.7,1.2);                               // little feet
+}
+bit(rollBody,eyeDark,0.018,0,-0.025,0.285); bit(rollBody,eyeDark,0.012,0,-0.07,0.275, 2.4,0.8,1);
+for (const [x,y] of [[0,0.29],[-0.045,0.265],[0.045,0.265]]) bit(rollBody,grimy,0.04,x,y,0.02, 0.8,1.5,0.8);   // hair tuft
 const dragArms = [-1,1].map(x => {
-  const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,1,7), grimy); world2.add(limb);
-  const paw = bit(world2,grimy,0.085,0,0,0, 1,0.5,1.4);
+  const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.035,1,7), grimy); world2.add(limb);
+  const paw = bit(world2,tummy,0.06,0,0,0, 1,0.5,1.4);
   return {x, limb, paw, end:new THREE.Vector3(20+x*0.5,-8.94,149)};
 });
-const rollGoal = new THREE.Vector3(30,-8.82,150);
-let rollAngle = 0, rollWait = 0, rollStuck = 0;
+const rollDir = new THREE.Vector3(1,0,0.4).normalize(), rollAxis = new THREE.Vector3(), rollSpin = new THREE.Quaternion();
+let rollTurn = 3, rollBack = 0;
+function rollerHits(x,z){
+  blocked(x,z);                                       // makes sure the cave rock list exists
+  const p = new THREE.Vector3(x,-8.86,z);
+  return x < 6.2 || x > 108.8 || z < 132.2 || z > 196.8 || caveRocks.some(b => b.distanceToPoint(p) < 0.2);
+}
+function newRollDir(){ const a = Math.random()*Math.PI*2; rollDir.set(Math.cos(a),0,Math.sin(a)); rollTurn = 2+Math.random()*4; }
 function updateStories(dt){
   const head = camera.getWorldPosition(new THREE.Vector3());
   for (const n of storytellers) {
@@ -2431,33 +2455,33 @@ function updateStories(dt){
   const before = roller.position.clone();
   if (guest && friendState?.roller) roller.position.lerp(new THREE.Vector3().fromArray(friendState.roller), Math.min(1, dt*10));
   else if (!eff('Time Stop')) {
-    if ((rollWait -= dt) <= 0) {
-      const to = rollGoal.clone().sub(roller.position).setY(0);
-      const step = to.clone().normalize().multiplyScalar(0.7*dt), next = roller.position.clone().add(step);
-      if (to.length() < 0.4 || blocked(next.x, next.z) || (rollStuck += dt) > 12) {
-        rollGoal.set(roller.position.x + (Math.random()-0.5)*16, -8.82, roller.position.z + (Math.random()-0.5)*16);
-        rollGoal.x = THREE.MathUtils.clamp(rollGoal.x, 8, 106); rollGoal.z = THREE.MathUtils.clamp(rollGoal.z, 134, 194);
-        rollStuck = 0; rollWait = Math.random()*1.5;
-      } else roller.position.copy(next);
-    }
+    if (rollBack > 0) { rollBack -= dt; if (rollBack <= 0) newRollDir(); }
+    else if ((rollTurn -= dt) <= 0) newRollDir();
+    const pace = rollBack > 0 ? -1.4*rollBack/0.5 : 0.9;      // after a bump he rolls backwards and slows down
+    const next = roller.position.clone().addScaledVector(rollDir, pace*dt);
+    if (!rollerHits(next.x, next.z)) roller.position.copy(next);
+    else if (rollBack > 0) { rollBack = 0; newRollDir(); }
+    else { rollBack = 0.5; voice(roller.position, 500, 900, 0.12, 0.2, 0.1); }
   }
   const moved = roller.position.clone().sub(before).setY(0);
-  if (moved.length() > 0.0005) { rollBody.rotation.y = Math.atan2(moved.x, moved.z); rollAngle += moved.length()/0.3; }
+  if (moved.length() > 0.0005 && moved.length() < 1) {      // tumble the way he is actually going
+    rollAxis.set(moved.z, 0, -moved.x).normalize();
+    rollBody.quaternion.premultiply(rollSpin.setFromAxisAngle(rollAxis, moved.length()/0.135)).normalize();
+  }
   rollBody.position.copy(roller.position);
-  rollBody.rotation.order = 'YXZ'; rollBody.rotation.x = rollAngle;       // tumbles as it goes
-  const yaw = rollBody.rotation.y, up = new THREE.Vector3(0,1,0);
+  const yaw = Math.atan2(rollDir.x, rollDir.z), up = new THREE.Vector3(0,1,0);
   for (const a of dragArms) {
-    const shoulder = new THREE.Vector3(a.x*0.14, 0, 0).applyAxisAngle(up, yaw).add(roller.position);
+    const shoulder = new THREE.Vector3(a.x*0.09, 0, 0).applyAxisAngle(up, yaw).add(roller.position);
     // the hand stays on the floor and only moves when the arm pulls tight
     const pull = a.end.clone().sub(shoulder).setY(0);
-    if (pull.length() > 0.55 || pull.length() < 0.07) {
-      if (pull.length() < 0.1) pull.set(a.x*0.3,0,-0.5).applyAxisAngle(up, yaw);
-      pull.setLength(0.55); a.end.set(shoulder.x+pull.x, -8.94, shoulder.z+pull.z);
+    if (pull.length() > 0.34 || pull.length() < 0.05) {
+      if (pull.length() < 0.07) pull.set(a.x*0.3,0,-0.5).applyAxisAngle(up, yaw);
+      pull.setLength(0.34); a.end.set(shoulder.x+pull.x, -8.94, shoulder.z+pull.z);
     }
     const dir = a.end.clone().sub(shoulder);
     a.limb.position.copy(shoulder).addScaledVector(dir, 0.5); a.limb.scale.y = dir.length();
     a.limb.quaternion.setFromUnitVectors(up, dir.normalize());
-    a.paw.position.copy(a.end); a.paw.scale.set(0.6,0.3,0.85); a.limb.scale.x = a.limb.scale.z = 0.6; a.paw.rotation.y = Math.atan2(dir.x, dir.z);
+    a.paw.position.copy(a.end); a.paw.scale.set(0.7,0.45,0.9); a.limb.scale.x = a.limb.scale.z = 0.6; a.paw.rotation.y = Math.atan2(dir.x, dir.z);
   }
 }
 
@@ -2477,7 +2501,7 @@ for (const d of STORIES) {
 }
 // rosy-cheeked monkeys who live in the cabin
 const blush = new THREE.MeshBasicMaterial({color:0xff6f91});
-const residents = [['Mimi',0xb5835a,-102,133,'Party Hat'],['Bobo',0x6b4a32,-97,137,'Propeller Cap'],['Nini',0xd9a870,-106,138,'Round Glasses']].map(([name,color,x,z,item],i) => {
+const residents = [['Mimi',0xb5835a,-102,134.75,'Party Hat'],['Bobo',0x6b4a32,-98,135.5,'Propeller Cap'],['Nini',0xd9a870,-104.75,138,'Round Glasses']].map(([name,color,x,z,item],i) => {
   const g = npcMonkey(color, x, z, [[item === 'Round Glasses' ? 'head' : 'head', item]]);
   for (const side of [-1,1]) bit(g,blush,0.042, side*0.105,0.9,0.15, 1.1,0.75,0.5);
   const bubble = sign(name, 1.4, 0.26, x,1.55,z);
@@ -2523,6 +2547,7 @@ function tree(x,z,k){
 }
 for (let i=0;i<150;i++) {
   const a = i*2.39996, r = 220+Math.sqrt(i/150)*700, x = Math.round(Math.cos(a)*r), z = Math.round(Math.sin(a)*r);
+  if (Math.abs(x-600) < 80 && Math.abs(z+600) < 80) continue;
   if (i%9 === 0) block(x,1,z, 4,2,3, 0x808080); else tree(x,z,i);
 }
 // lighthouse, stone circle, mushrooms, crystals
@@ -2531,6 +2556,58 @@ lit(new THREE.SphereGeometry(2.5,12,10), 0xffffaa, 600,35,-600, scene);
 for (let i=0;i<12;i++) { const a = i/12*6.283; block(-600+Math.cos(a)*16,3,-500+Math.sin(a)*16, 2.5,6,2.5, 0x77777f); }
 for (let i=0;i<30;i++) { const x = 550+(i%6)*12, z = 550+Math.floor(i/6)*12, h = 2+(i%4); block(x,h/2,z, 1,h,1, 0xf5f0dc); block(x,h+0.4,z, 4,0.8,4, 0xd63c3c); }
 for (let i=0;i<40;i++) { const x = -550+Math.cos(i*1.7)*(5+i), z = 600+Math.sin(i*1.7)*(5+i); cone(x,2+(i%3),z, 1,4+(i%3)*2, [0x7dfff0,0xc58bff,0xff8fd0][i%3], 6); }
+// ---- v41: more to see in the far lands ----
+{
+  const S = 0x9a9aa6, W = 0x8d5a2b, ring = (cx,cz,r,n,fn) => { for (let i=0;i<n;i++) { const a = i/n*6.283; fn(cx+Math.cos(a)*r, cz+Math.sin(a)*r, i, a); } };
+  // lighthouse island: sand, dock, hut, rocks, beacon roof
+  block(600,0.03,-600, 36,0.06,36, 0xe3c16f);
+  for (let i=0;i<14;i++) block(618+i*2,0.5,-600, 1.8,0.2,3, W);
+  for (let i=0;i<7;i++) for (const o of [-1.4,1.4]) block(620+i*4,0.3,-600+o, 0.25,1,0.25, 0x6b4423);
+  block(585,1.5,-590, 7,3,6, 0xd9c7a0); block(585,3.2,-590, 8,0.4,7, 0xb03a2e); block(585,1.2,-586.9, 1.2,2.4,0.15, W); block(582.5,1.8,-586.9, 1.4,1,0.15, 0xffe9a8);
+  ring(600,-600,17,10,(x,z,i) => block(x,0.5+(i%3)*0.3,z, 2.2+(i%2),1+(i%3)*0.6,2+(i%2), 0x77777f));
+  cone(600,37.2,-600, 3.6,3, 0xd63c3c, 8); block(600,33.7,-600, 6,0.4,6, 0x333333);
+  for (const [x,z] of [[-2.6,-2.6],[2.6,-2.6],[-2.6,2.6],[2.6,2.6]]) block(600+x,34.7,-600+z, 0.2,1.6,0.2, 0x333333);
+  lit(new THREE.SphereGeometry(1.4,10,8), 0xfff2a0, 600,35,-600, scene);
+  block(612,0.9,-585, 0.3,1.8,0.3, W); block(612,2.2,-585, 2.4,0.9,0.1, 0xf5f0dc);
+  // stone circle: altar, fire bowls, outer ring and a path
+  block(-600,0.6,-500, 6,1.2,6, S); block(-600,1.4,-500, 4,0.4,4, 0xb8b8c4); block(-600,2.4,-500, 1,1.6,1, 0x77777f);
+  lit(new THREE.OctahedronGeometry(0.6), 0x7dfff0, -600,4.2,-500, scene);
+  ring(-600,-500,16,12,(x,z,i) => { if (i%2) { block(x,6.6,z, 2.9,0.8,2.9, 0x6b6b75); lit(new THREE.SphereGeometry(0.2,8,6), i%4 === 1 ? 0xff9a3c : 0x7dfff0, x,7.4,z, scene); } });
+  ring(-600,-500,26,18,(x,z,i) => block(x,1+(i%3)*0.7,z, 1.4,2+(i%3)*1.4,1.4, 0x6d6d78));
+  for (let i=0;i<10;i++) block(-600+(i%2)*0.8-0.4,0.08,-516-i*2.2, 1.6,0.12,1.4, 0x8a8a96);
+  for (const [x,z] of [[-5,-5],[5,-5],[-5,5],[5,5]]) { block(-600+x,0.5,-500+z, 0.8,1,0.8, S); lit(new THREE.ConeGeometry(0.3,0.8,6), 0xff8a22, -600+x,1.4,-500+z, scene); }
+  // mushroom land: a giant mushroom house with a spiral of steps, and a glowing pond
+  block(520,5,520, 5,10,5, 0xf5f0dc); block(520,10.5,520, 15,1,15, 0xd63c3c); cone(520,12.5,520, 7.5,3, 0xd63c3c, 10); block(520,11.1,520, 8,0.2,8, 0xb02a2a);
+  ring(520,520,6.5,10,(x,z,i) => lit(new THREE.SphereGeometry(0.5,8,6), 0xffffff, x,11.1,z, scene));
+  for (let i=0;i<14;i++) { const a = i*0.7; block(520+Math.cos(a)*5.2, 0.5+i*0.72, 520+Math.sin(a)*5.2, 2.2,0.3,2.2, i%2 ? 0xffd9a0 : 0xf5f0dc); }
+  block(520,1.1,517.4, 1.6,2.2,0.3, 0x6b4423); block(520,2.5,517.2, 2.4,0.5,0.4, 0xffd54a);
+  block(545,0.05,505, 22,0.08,16, 0x4fb3e8); ring(545,505,12,12,(x,z,i) => { lit(new THREE.SphereGeometry(0.3,8,6), [0x7dfff0,0xc58bff,0xff8fd0][i%3], x,0.5,z, scene); });
+  for (let i=0;i<16;i++) { const a = i*2.4, r = 12+i*2.2; block(520+Math.cos(a)*r, 0.4+(i%3)*0.3, 520+Math.sin(a)*r, 0.5,0.8+(i%3)*0.6,0.5, 0xf5f0dc); lit(new THREE.SphereGeometry(0.7+(i%3)*0.2,8,6), [0x4fa8ff,0xc58bff,0xff8fd0][i%3], 520+Math.cos(a)*r, 1.2+(i%3)*0.6, 520+Math.sin(a)*r, scene); }
+  // crystal field: central tower, ring of spires, arch, pedestal
+  cone(-550,14,600, 5,28, 0x7dfff0, 6); cone(-550,10,600, 7.5,18, 0xc58bff, 6);
+  ring(-550,600,9,8,(x,z,i) => cone(x,8+(i%3)*2,z, 1.6,16+(i%3)*4, [0x7dfff0,0xc58bff,0xff8fd0,0xffe27a][i%4], 5));
+  ring(-550,600,20,14,(x,z,i) => { block(x,2,z, 1.2,4,1.2, 0x5c4a8a); lit(new THREE.OctahedronGeometry(0.55), [0x7dfff0,0xc58bff,0xff8fd0][i%3], x,5,z, scene); });
+  block(-570,3.5,570, 1.4,7,1.4, 0x5c4a8a); block(-558,3.5,570, 1.4,7,1.4, 0x5c4a8a); block(-564,7.3,570, 14,1.2,1.6, 0x7dfff0); cone(-564,9.4,570, 1.4,3, 0xff8fd0, 5);
+  block(-530,0.5,600, 4,1,4, 0xcfc6e8); lit(new THREE.IcosahedronGeometry(0.7), 0xfff2a0, -530,2.6,600, scene);
+  for (let i=0;i<12;i++) block(-562+Math.sin(i)*1.2,0.07,598-i*2.6-30, 2,0.1,2, i%2 ? 0xb9a8ff : 0x9ae7ff);
+  // far outposts
+  // ruined watchtower
+  block(300,5,-300, 7,10,7, 0x8b8b96); block(300,10.6,-300, 9,1.2,9, 0x7a7a86); for (let i=0;i<8;i++) { const a = i*0.785; if (i%2 === 0) block(300+Math.cos(a)*4.2,12,-300+Math.sin(a)*4.2, 1.4,1.6,1.4, 0x8b8b96); }
+  for (let i=0;i<12;i++) block(300+4.2, 0.4+i*0.8, -300-2.5+((i%2)*0.1), 1.6,0.3,1.4, 0x9a9aa6);
+  ring(300,-300,10,8,(x,z,i) => block(x,0.5+(i%3)*0.4,z, 2.2,1+(i%3)*0.8,1.8, 0x77777f));
+  // giant tree with platforms
+  block(300,9,300, 4,18,4, 0x6b4423); block(300,19,300, 16,2.4,16, 0x2e7d32); block(300,21,300, 10,2.4,10, 0x3f9142); block(300,22.8,300, 5,1.4,5, 0x66bb6a);
+  for (let i=0;i<16;i++) { const a = i*0.8; block(300+Math.cos(a)*4.4, 0.5+i*1.05, 300+Math.sin(a)*4.4, 2.2,0.4,2.2, i%2 ? 0xa0743c : 0xc98f5a); }
+  block(300,17.3,300, 11,0.4,11, 0xa0743c);
+  ring(300,300,14,10,(x,z,i) => { block(x,1,z, 0.8,2,0.8, 0x6b4423); lit(new THREE.SphereGeometry(0.2,8,6), 0xffd27f, x,2.3,z, scene); });
+  // obelisk garden
+  ring(-300,300,12,12,(x,z,i) => { block(x,2+(i%4),z, 1.2,4+(i%4)*2,1.2, i%2 ? 0x5d5d6b : 0x7a7a8a); cone(x,4.6+(i%4)*2,z, 0.9,1.4, 0xffd54a, 4); });
+  block(-300,0.8,300, 5,1.6,5, 0x9a9aa6); lit(new THREE.SphereGeometry(0.9,12,10), 0xffd54a, -300,3,300, scene);
+  // sky bridge outpost
+  for (let i=0;i<20;i++) block(-300+i*3, 6+Math.sin(i/2.4)*1.2, -300, 2.4,0.35,2.4, i%2 ? 0xa0743c : 0xc98f5a);
+  block(-240,6,-300, 7,0.5,7, 0x66bb6a); block(-300,6,-300, 7,0.5,7, 0x66bb6a);
+  ring(-240,-300,2.6,4,(x,z,i) => block(x,7.2,z, 0.3,2,0.3, 0x6b4423));
+}
 // golden bananas: find all 5 to unlock the owner menu
 const goldSpots = [[-30,15,-30],[-120,13.4,0],[600,1.2,-590],[-600,1.2,-500],[8,1.2,-173.5]];
 const gold = goldSpots.map(([x,y,z],i) => { const m = lit(new THREE.TorusGeometry(0.2,0.065,8,14,2.4), 0xffd700, x,y,z); return {m, got:false}; });
@@ -2549,7 +2626,9 @@ const swarm = Array.from({length:30}, () => lit(new THREE.SphereGeometry(0.025,6
 const coinFall = Array.from({length:30}, () => lit(new THREE.CylinderGeometry(0.1,0.1,0.02,12), 0xffd700, 0,0,0));
 const floor2 = Array.from({length:36}, () => lit(new THREE.BoxGeometry(0.9,0.02,0.9), 0xffffff, 0,0,0));
 const jewels = Array.from({length:8}, (_,i) => lit(new THREE.OctahedronGeometry(0.025), i%2 ? 0xffd700 : 0xff3366, 0,0,0));
+let beasts = [];
 function voice(pos, pitch, bright, len, loud, grit){     // louder the closer it is
+  if (beasts.some(b => b.g.position === pos && b.g.userData.dead > 0)) return;
   const d = camera.getWorldPosition(new THREE.Vector3()).distanceTo(pos);
   if (d < 28 && !mods['Mute']) thud(pitch, bright, len, loud*(1-d/28), grit);
 }
@@ -2598,7 +2677,7 @@ function updateBig(dt){
   residents.forEach((r,i) => {
     const near = Math.hypot(head.x-r.g.position.x, head.z-r.g.position.z);
     r.g.visible = r.bubble.m.visible = near < 40;
-    const x = r.home.x + Math.sin(now*0.35+i*2)*1.1, z = r.home.z + Math.cos(now*0.27+i)*0.9;
+    const x = r.home.x + Math.sin(now*0.35+i*2)*0.6, z = r.home.z + Math.cos(now*0.27+i)*0.5;
     r.g.rotation.y = near < 3 ? Math.atan2(head.x-r.g.position.x, head.z-r.g.position.z) : Math.atan2(x-r.g.position.x, z-r.g.position.z);
     if (near >= 3) r.g.position.set(x, Math.abs(Math.sin(now*3+i))*0.03, z);
     r.bubble.m.position.set(r.g.position.x, 1.55, r.g.position.z); r.bubble.m.rotation.y = Math.atan2(head.x-x, head.z-z);
@@ -2714,7 +2793,12 @@ secretRoom(0,-300,0x4b1f8f); chest(0,0,-300,200);           // wizard's closet f
 const GUNS = {Pistol:{damage:20,wait:0.35,pellets:1,spread:0.01,range:50},
   Shotgun:{damage:9,wait:0.9,pellets:8,spread:0.09,range:22},
   AR:{damage:11,wait:0.13,pellets:1,spread:0.025,range:70,auto:true},
-  Sniper:{damage:75,wait:1.5,pellets:1,spread:0,range:220}};
+  Sniper:{damage:75,wait:1.5,pellets:1,spread:0,range:220},
+  Revolver:{damage:38,wait:0.6,pellets:1,spread:0.008,range:60},
+  SMG:{damage:8,wait:0.08,pellets:1,spread:0.04,range:40,auto:true},
+  Minigun:{damage:7,wait:0.05,pellets:1,spread:0.06,range:50,auto:true},
+  Laser:{damage:16,wait:0.18,pellets:1,spread:0,range:120,auto:true},
+  Cannon:{damage:140,wait:2.2,pellets:1,spread:0,range:80}};
 function makeGun(name){
   const g = new THREE.Group();
   const mat = (color,shine=40) => new THREE.MeshPhongMaterial({color, shininess:shine, specular:0x777777});
@@ -2738,6 +2822,18 @@ function makeGun(name){
     box(0.032,0.13,0.06,metal, 0,-0.065,-0.12, -0.22); box(0.026,0.016,0.3,metal, 0,0.078,-0.1); for (let i=0;i<9;i++) box(0.03,0.007,0.012,steel, 0,0.089,-0.23+i*0.032);
     tube(0.019,0.07,metal, 0,0.12,-0.06); add(new THREE.CircleGeometry(0.014,12), new THREE.MeshBasicMaterial({color:0xff3344}), 0,0.12,-0.024);
     box(0.03,0.032,0.12,metal, 0,0.04,0.13); box(0.04,0.095,0.1,grip, 0,0.012,0.22); for (let i=0;i<4;i++) box(0.056,0.012,0.022,metal, 0,0.04,-0.35+i*0.04);
+  } else if (name === 'Revolver') {
+    box(0.036,0.045,0.09,steel, 0,0.035,-0.02); tube(0.036,0.06,metal, 0,0.04,-0.075); tube(0.014,0.2,steel, 0,0.052,-0.2); box(0.008,0.016,0.012,accent, 0,0.075,-0.29);
+    box(0.04,0.09,0.052,wood, 0,-0.052,0.022, 0.28);
+  } else if (name === 'SMG') {
+    box(0.052,0.07,0.2,metal, 0,0.035,-0.05); tube(0.016,0.1,steel, 0,0.045,-0.2); box(0.03,0.14,0.04,grip, 0,-0.065,-0.09); box(0.056,0.012,0.14,accent, 0,0.075,-0.05); box(0.02,0.02,0.14,metal, 0,0.05,0.11); box(0.04,0.08,0.02,metal, 0,0.03,0.18);
+  } else if (name === 'Minigun') {
+    box(0.1,0.1,0.18,metal, 0,0.04,-0.04); for (let i=0;i<6;i++) tube(0.01,0.4,steel, Math.cos(i*1.047)*0.034,0.04+Math.sin(i*1.047)*0.034,-0.33); for (const z of [-0.22,-0.5]) tube(0.05,0.025,accent, 0,0.04,z); box(0.02,0.05,0.12,grip, 0,0.12,-0.04);
+  } else if (name === 'Laser') {
+    const glow = new THREE.MeshBasicMaterial({color:0x33f0ff});
+    box(0.056,0.075,0.3,mat(0xe8edf5,120), 0,0.037,-0.1); tube(0.014,0.2,steel, 0,0.045,-0.35); for (let i=0;i<3;i++) tube(0.027,0.014,glow, 0,0.045,-0.29-i*0.06); for (const x of [-0.03,0.03]) box(0.004,0.014,0.2,glow, x,0.045,-0.08);
+  } else if (name === 'Cannon') {
+    tube(0.07,0.5,mat(0x3f6b3a,50), 0,0.075,-0.18); for (const z of [-0.43,-0.2,0.07]) tube(0.082,0.04,metal, 0,0.075,z); add(new THREE.CircleGeometry(0.05,16), new THREE.MeshBasicMaterial({color:0xff7a2a}), 0,0.075,-0.452).rotation.y = Math.PI; box(0.02,0.05,0.02,accent, 0,0.17,-0.2);
   } else {
     box(0.05,0.06,0.34,wood, 0,0.018,-0.1); box(0.044,0.05,0.18,metal, 0,0.05,-0.04); tube(0.012,0.6,steel, 0,0.055,-0.55); tube(0.02,0.07,metal, 0,0.055,-0.88);
     box(0.044,0.09,0.24,wood, 0,-0.005,0.18, 0.1); box(0.046,0.035,0.11,grip, 0,0.045,0.17); box(0.048,0.105,0.025,grip, 0,-0.016,0.31, 0.1);
@@ -2747,12 +2843,13 @@ function makeGun(name){
     tube(0.007,0.05,steel, 0.046,0.05,0.02).rotation.set(0,0,Math.PI/2);
     for (const x of [-1,1]) tube(0.005,0.16,metal, x*0.035,-0.01,-0.34).rotation.set(1.25,0,x*0.2);
   }
-  g.userData.muzzle = {Pistol:0.21, Shotgun:0.59, AR:0.59, Sniper:0.92}[name];
+  g.userData.muzzle = {Pistol:0.21, Shotgun:0.59, AR:0.59, Sniper:0.92, Revolver:0.3, SMG:0.26, Minigun:0.54, Laser:0.45, Cannon:0.46}[name];
   return g;
 }
 const myGuns = {}, theirGuns = {};
 for (const n in GUNS) { myGuns[n] = makeGun(n); theirGuns[n] = makeGun(n); myGuns[n].visible = theirGuns[n].visible = false; world2.add(myGuns[n], theirGuns[n]); }
-const pickups = [['Pistol',6,1,9],['Pistol',-96,1,128],['Shotgun',150,1,18.8],['Shotgun',-8,1,-172.5],['AR',-170,1,-21.4],['AR',60,1,188.6],['Sniper',86,17.1,-58],['Sniper',0,1,-298.8]]
+const pickups = [['Pistol',6,1,9],['Pistol',-96,1,128],['Shotgun',150,1,18.8],['Shotgun',-8,1,-172.5],['AR',-170,1,-21.4],['AR',60,1,188.6],['Sniper',86,17.1,-58],['Sniper',0,1,-298.8],
+  ['Revolver',-34,1,-26],['SMG',-32.8,1,-26],['Minigun',-31.6,1,-26],['Laser',-30.4,1,-26],['Cannon',-29.2,1,-26]]
   .map(([name,x,y,z]) => {
     const g = makeGun(name); g.position.set(x,y,z); g.scale.setScalar(1.3); world2.add(g);
     lit(new THREE.TorusGeometry(0.35,0.02,8,24), 0xffd54a, x,y-0.22,z).rotation.x = Math.PI/2;
@@ -2762,7 +2859,7 @@ let held = null, gunHp = 100, gunWait = 0, hurtShow = 0, gunTrigger = false, bHe
 const tracers = [];
 function tracer(from,to){
   if (tracers.length > 40) return;
-  const m = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from,to]), new THREE.LineBasicMaterial({color:0xffe27a}));
+  const m = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from,to]), new THREE.LineBasicMaterial({color:held === 'Laser' ? 0x33f0ff : 0xffe27a}));
   world2.add(m); tracers.push({m, life:0.08});
 }
 const safeZone = p => p.x > -59 && p.x < -43 && p.z > -59 && p.z < -45 && p.y > 3;      // no damage inside the treehouse
@@ -2778,6 +2875,7 @@ function fire(gun, hand){
   const info = GUNS[held], aim = new THREE.Vector3(0,0,-1).applyQuaternion(gun.quaternion);
   const from = gun.position.clone().addScaledVector(aim, gun.userData.muzzle);
   let damage = 0, end = null;
+  const hurt = new Map();
   for (let i=0;i<info.pellets;i++) {
     const dir = aim.clone(); dir.x += (Math.random()-0.5)*info.spread*2; dir.y += (Math.random()-0.5)*info.spread*2; dir.z += (Math.random()-0.5)*info.spread*2; dir.normalize();
     const ray = new THREE.Ray(from, dir), point = new THREE.Vector3();
@@ -2786,11 +2884,20 @@ function fire(gun, hand){
     if (friend.visible) for (const [p,r] of [[friendSkull.position,0.22],[friendTorso.position,0.26]]) {
       if (ray.distanceToPoint(p) < r && p.distanceTo(from) < dist) { damage += info.damage; dist = p.distanceTo(from); break; }
     }
+    let struck = -1;
+    beasts.forEach((b,n) => {
+      if (b.g.userData.dead > 0 || !b.g.visible) return;
+      const c = b.g.position.clone(); c.y += b.up;
+      const d = c.distanceTo(from);
+      if (ray.distanceToPoint(c) < b.r && d < dist) { dist = d; struck = n; }
+    });
+    if (struck >= 0) hurt.set(struck, (hurt.get(struck) || 0) + info.damage);
     end = from.clone().addScaledVector(dir, dist);
     tracer(from, end);
   }
+  for (const [n0,d0] of hurt) { const n = n0, d = mods['One Shot'] ? 3000 : d0; hurtBeast(n,d); send({t:'mhit', n, d}); thud(900,4000,0.07,mods['Mute'] ? 0 : 0.15,0.1); }
   send({t:'shot', d:Math.min(100,damage), from:from.toArray(), to:end.toArray()});
-  thud({Pistol:160,Shotgun:70,AR:130,Sniper:55}[held], held === 'Sniper' ? 2200 : 1200, held === 'Shotgun' || held === 'Sniper' ? 0.3 : 0.1, mods['Mute'] ? 0 : 0.2, 0.85);
+  thud({Pistol:160,Shotgun:70,AR:130,Sniper:55,Revolver:110,SMG:210,Minigun:180,Laser:900,Cannon:40}[held], held === 'Sniper' ? 2200 : 1200, held === 'Shotgun' || held === 'Sniper' ? 0.3 : 0.1, mods['Mute'] ? 0 : 0.2, 0.85);
   if (damage) { thud(900,4000,0.07,mods['Mute'] ? 0 : 0.15,0.1); }
 }
 function updateGuns(dt){
@@ -2813,7 +2920,7 @@ function updateGuns(dt){
     right.grip.getWorldPosition(gun.position); gun.position.copy(right.mesh.position);
     right.mesh.getWorldQuaternion(gun.quaternion);
     mySword.visible = false;
-    if (t && gunWait <= 0 && (GUNS[held].auto || !gunTrigger)) { gunWait = GUNS[held].wait; fire(gun, right); }
+    if (t && gunWait <= 0 && (GUNS[held].auto || mods['Rapid Fire'] || !gunTrigger)) { gunWait = mods['Rapid Fire'] ? 0.04 : GUNS[held].wait; fire(gun, right); }
   }
   gunTrigger = t;
   // health shows on your wrist for a few seconds after you are hit, then recovers
@@ -2838,9 +2945,9 @@ const fill = lit(new THREE.PlaneGeometry(1,0.05), 0x3ccf7a, 0,0,0.004, loader);
 
 // ---- devlog board in the spawn treehouse (add the newest version at the top) ----
 const DEVLOG = [
-  ['v36', ['added a BUNCH of stuff lol', 'treehouse got a upstairs!! go chill', 'u can actually talk to npcs now', 'new hats n stuff, pet frog, campfire', 'pause menu looks way better, fixed some things']],
-  ['v35', ['Removed: some far trees, crowd members and fireflies', 'Changed: simpler leaves and less lag']],
-  ['v34', ['Fixed: plant blocking this board', 'Fixed: tree poking into the treehouse', 'Changed: less lag, shorter view distance']],
+  ['v42', ['lake around the lighthouse!! u can swim in it', 'swim by pushing ur hands thru the water', 'dont forget to look under the water']],
+  ['v41', ['12 new mods in the basic, beta n mod menus', 'way more stuff to see in the crystal, mushroom, stone circle n lighthouse lands', 'a few new far away spots too']],
+  ['v40', ['rolling monkey is smaller n cuter', 'he rolls any way and bonks off walls']],
 ];
 {
   const p = canvasPlane(3.4,2.3,1020,690), g = p.g;
@@ -2986,8 +3093,7 @@ const QUESTS = [
   {id:'talk', text:'Talk to 4 different monkeys', need:4, pay:60},
   {id:'fish', text:'Catch 3 fish', need:3, pay:50},
   {id:'roast', text:'Roast 3 marshmallows', need:3, pay:40},
-  {id:'dance', text:'Play the jukebox upstairs', need:1, pay:20},
-  {id:'pet', text:'Pet your frog 5 times', need:5, pay:30}
+  {id:'dance', text:'Play the jukebox upstairs', need:1, pay:20}
 ];
 const progress = {}, seen = new Set();
 const questBoard = canvasPlane(2.2,1.5,660,450);
@@ -3054,12 +3160,6 @@ const mallow = lit(new THREE.CylinderGeometry(0.07,0.07,0.11,10), 0xffffff, CAMP
 block(CAMP.x+1.4,0.42,CAMP.z, 0.05,0.84,0.05, 0xa0743c);
 sign('CAMPFIRE: grab the marshmallow, hold it over the fire', 3.8, 0.35, CAMP.x,2.3,CAMP.z-2.4);
 let roast = 0, mallowHand = null;
-// ---- pet frog that hops after you ----
-const frog = new THREE.Group(); world2.add(frog);
-lit(new THREE.SphereGeometry(0.17,12,10), 0x4fbf5f, 0,0.13,0, frog).scale.set(1,0.75,1.15);
-for (const x of [-0.08,0.08]) { lit(new THREE.SphereGeometry(0.058,8,6), 0x4fbf5f, x,0.27,0.09, frog); lit(new THREE.SphereGeometry(0.028,8,6), 0x111111, x,0.28,0.14, frog); lit(new THREE.SphereGeometry(0.06,8,6), 0x3a9a4a, x*2,0.05,-0.06, frog).scale.set(1,0.6,1.5); }
-frog.position.set(SPAWN.x+1.5, SPAWN.y, SPAWN.z);
-let frogPet = false, frogJoy = 0;
 // ---- kick hammer ----
 const hammer = new THREE.Group(); hammer.visible = false; world2.add(hammer);
 lit(new THREE.CylinderGeometry(0.022,0.022,0.55,8), 0x6b4423, 0,0,-0.2, hammer).rotation.x = Math.PI/2;
@@ -3115,17 +3215,6 @@ function updateNew(dt){
     if (roast > 3) { earn(3); quest('roast'); announce('Perfectly toasted! +3', 2); roast = 0; mallowHand = null; mallow.position.set(CAMP.x+1.4,0.9,CAMP.z); mallow.material.color.set(0xffffff); }
     else if (head.distanceTo(CAMP) > 8) { mallowHand = null; roast = 0; mallow.position.set(CAMP.x+1.4,0.9,CAMP.z); mallow.material.color.set(0xffffff); }
   }
-  // frog follows on the ground or floor you are on
-  const gap = Math.hypot(head.x-frog.position.x, head.z-frog.position.z);
-  if (gap > 14 || Math.abs(frog.position.y-rig.position.y) > 3) frog.position.set(head.x+1, rig.position.y, head.z+1);
-  else if (gap > 1.4) { frog.position.x += (head.x-frog.position.x)/gap*2.2*dt; frog.position.z += (head.z-frog.position.z)/gap*2.2*dt; }
-  frogJoy = Math.max(0, frogJoy-dt);
-  frog.position.y += (rig.position.y-frog.position.y)*Math.min(1,dt*3);
-  frog.children[0].position.y = 0.13 + (gap > 1.4 || frogJoy > 0 ? Math.abs(Math.sin(now*9))*0.18 : 0);
-  frog.rotation.y = Math.atan2(head.x-frog.position.x, head.z-frog.position.z);
-  const petting = touching(new THREE.Vector3(frog.position.x, frog.position.y+0.2, frog.position.z), 0.3);
-  if (petting && !frogPet) { frogJoy = 1; note(520,0.15,0.1); note(780,0.2,0.08); quest('pet'); }
-  frogPet = petting;
   butterflies.forEach((g,i) => { const h = g.userData.home; g.position.set(h.x+Math.sin(now*0.5+i)*3, 1.3+Math.sin(now*2+i)*0.4, h.z+Math.cos(now*0.4+i*2)*3); g.rotation.y = now*0.5+i; g.children.forEach((w,k) => w.rotation.y = (k ? -1 : 1)*Math.sin(now*14+i)); });
   spray.forEach((m,i) => { const t = (now*0.8+i/24)%1; m.position.set(-18+Math.cos(i*2.4)*t*1.4, 2.1+t*2-t*t*3.2, 6+Math.sin(i*2.4)*t*1.4); });
   // kick hammer
@@ -3143,6 +3232,144 @@ function updateNew(dt){
   }
   updateChat();
 }
+
+// ======== killable monsters ========
+beasts = [['Ape',monster,1500,1.1,0.9],['Ghost',ghost,800,0.4,0.7],['Crawler',crawler,900,0,0.75],['Lurker',lurker,1000,0,0.65],['Nest Mother',mother,2200,0,1.1]]
+  .map(([name,g,max,up,r]) => {
+    const bar = sign('', 1.8, 0.3, 0,-30,0, 0, '#ff8a8a'); bar.m.visible = false;
+    return {name, g, max, hp:max, up, r, bar, show:0};
+  });
+function hurtBeast(n, d){
+  const b = beasts[n];
+  if (!b || b.g.userData.dead > 0) return;
+  b.hp = Math.max(0, b.hp - Math.min(3000, Math.max(0, +d || 0))); b.show = 4;
+  b.bar.set(b.name+'  '+Math.ceil(b.hp)+' / '+b.max);
+  if (b.hp > 0) return;
+  b.g.userData.dead = 90; b.g.visible = false; b.show = 0;
+  earn(Math.round(b.max/10)); announce(b.name+' defeated! +'+Math.round(b.max/10), 4); thud(50,500,1.2,mods['Mute'] ? 0 : 0.25,0.6);
+}
+const lanternBits = Array.from({length:4}, (_,i) => lit(new THREE.SphereGeometry(0.07,8,6), [0xffd27f,0xff9ecb,0x9fe8ff,0xb9ff9f][i], 0,-50,0));
+const flutter = Array.from({length:6}, (_,i) => { const g = new THREE.Group(); world2.add(g); g.visible = false;
+  for (const x of [-1,1]) lit(new THREE.CircleGeometry(0.06,8), [0xff8c1a,0x7dfff0,0xff6fb5][i%3], x*0.05,0,0, g).material.side = THREE.DoubleSide; return g; });
+const pulse = lit(new THREE.TorusGeometry(1,0.02,6,32), 0x9fe8ff, 0,-50,0); pulse.rotation.x = Math.PI/2;
+let airJumps = 0, jumpHeld = false, pulseT = 0;
+function updateMods2(dt){
+  const now = performance.now()/1000, head = camera.getWorldPosition(new THREE.Vector3());
+  const playing = renderer.xr.isPresenting && sized;
+  lanternBits.forEach((m,i) => { m.visible = mods['Lanterns']; const a = now*1.4+i*1.571; m.position.set(head.x+Math.cos(a)*0.7, head.y+0.05+Math.sin(now*2+i)*0.1, head.z+Math.sin(a)*0.7); });
+  flutter.forEach((g,i) => { g.visible = mods['Butterfly Swarm']; const a = now*0.7+i*1.05; g.position.set(head.x+Math.cos(a)*(0.8+i*0.1), head.y-0.2+Math.sin(now*2.2+i*2)*0.35, head.z+Math.sin(a)*(0.8+i*0.1)); g.children.forEach((w,k) => w.rotation.y = (k ? -1 : 1)*Math.sin(now*14+i)); g.rotation.y = -a; });
+  pulse.visible = mods['Pulse Ring'];
+  if (pulse.visible) { pulseT = (pulseT+dt*0.6)%1; pulse.position.set(head.x, head.y-1.3, head.z); pulse.scale.setScalar(0.2+pulseT*2.2); pulse.material.color.setHSL(pulseT, 0.8, 0.7); }
+  if (!playing) return;
+  if (mods['Slow Fall'] && velocity.y < -2.5) velocity.y = -2.5;
+  if (mods['Feather Fall'] && velocity.y < -0.9) velocity.y = -0.9;
+  if (mods['Zero G'] && !wasHolding) velocity.y += 9.4*dt;
+  const extra = mods['Triple Jump'] ? 2 : mods['Double Jump'] ? 1 : 0;
+  const a = !!pad('right')?.buttons[4]?.pressed;
+  if (wasHolding) airJumps = extra;
+  else if (a && !jumpHeld && airJumps > 0 && !mods['Fly'] && !mods['Hyper Fly']) { airJumps--; velocity.y = 6.5; clickSound(); }
+  jumpHeld = a;
+}
+// ---- lake water: waves, glints, foam at the shore, and real swimming ----
+const WY = -0.3;
+const waterMat = new THREE.ShaderMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide, uniforms:{
+  t:{value:0}, fogColor:{value:new THREE.Color(0xf2b28c)}, fogNear:{value:45}, fogFar:{value:170}, sky:{value:new THREE.Color(0xf2b28c)}, center:{value:new THREE.Vector2(LAKE.x, LAKE.z)}},
+  vertexShader:`uniform float t; varying vec3 wp;
+void main(){
+  vec3 p = position; vec4 w0 = modelMatrix*vec4(p,1.0);
+  p.z += sin(w0.x*0.35+t*1.3)*0.035 + sin(w0.z*0.5-t*1.1+w0.x*0.2)*0.03 + sin((w0.x+w0.z)*0.9+t*2.1)*0.012;
+  wp = (modelMatrix*vec4(p,1.0)).xyz;
+  gl_Position = projectionMatrix*viewMatrix*vec4(wp,1.0);
+}`,
+  fragmentShader:`uniform float t; uniform vec3 fogColor; uniform vec3 sky; uniform vec2 center; uniform float fogNear; uniform float fogFar; varying vec3 wp;
+void ripple(inout vec2 g, vec2 p, vec2 d, float f, float s, float a){ float ph = dot(p,d)*f + t*s; g += d*cos(ph)*f*a; }
+void main(){
+  vec2 p = wp.xz; vec2 g = vec2(0.0);
+  ripple(g,p,normalize(vec2(1.0,0.4)),0.9,1.2,0.035); ripple(g,p,normalize(vec2(-0.5,1.0)),1.4,1.7,0.025);
+  ripple(g,p,normalize(vec2(0.3,-1.0)),2.6,2.3,0.015); ripple(g,p,normalize(vec2(-1.0,-0.7)),4.1,3.1,0.008);
+  vec3 n = normalize(vec3(-g.x,1.0,-g.y));
+  vec3 v = normalize(cameraPosition - wp);
+  float fres = pow(1.0-max(dot(n,v),0.0),3.0);
+  vec2 l = p - center; float box = max(abs(l.x),abs(l.y));
+  float shore = min(70.0-box, box-20.0);
+  float dep = smoothstep(0.0,1.0,clamp(shore/16.0,0.0,1.0));
+  vec3 col = mix(vec3(0.07,0.5,0.5), vec3(0.01,0.1,0.26), dep);
+  vec3 L = normalize(vec3(0.4,0.8,0.3));
+  float sp = pow(max(dot(reflect(-L,n),v),0.0),80.0);
+  col = mix(col, sky*0.8+vec3(0.1), fres*0.5) + vec3(1.0,0.93,0.8)*sp*0.8;
+  float c = sin(p.x*1.7+sin(p.y*1.3+t))*sin(p.y*1.9+sin(p.x*1.1-t*0.8));
+  col += vec3(0.25,0.55,0.5)*pow(abs(c),8.0)*(1.0-dep)*0.7;
+  float fw = smoothstep(2.2,0.0,shore + sin(t*0.9+p.x*0.5+p.y*0.4)*0.7);
+  float lace = 0.5+0.5*sin(p.x*3.1+sin(p.y*2.3+t*1.3)*2.0+t*1.5);
+  col = mix(col, vec3(0.88,0.95,0.95), fw*(0.35+0.5*lace));
+  float a = mix(0.55,0.92,dep)+fres*0.08;
+  float d = length(cameraPosition-wp);
+  col = mix(col, fogColor, smoothstep(fogNear,fogFar,d));
+  gl_FragColor = vec4(col, a);
+  #include <colorspace_fragment>
+}`});
+const water = new THREE.Mesh(new THREE.PlaneGeometry(LAKE.h*2, LAKE.h*2, 70, 70), waterMat);
+water.rotation.x = -Math.PI/2; water.position.set(LAKE.x, WY, LAKE.z); water.frustumCulled = false; water.renderOrder = 3; scene.add(water);
+const rippleRings = Array.from({length:6}, () => { const m = lit(new THREE.TorusGeometry(1,0.015,6,24), 0xe8fbff, 0,-50,0); m.rotation.x = Math.PI/2; m.userData.t = 1; return m; });
+let swimming = false, ringAt = 0, splashWait = 0;
+function ripple(x,z,size){
+  const m = rippleRings.find(r => r.userData.t >= 1); if (!m) return;
+  m.userData.t = 0; m.userData.size = size; m.position.set(x, WY+0.03, z);
+}
+function updateWater(dt){
+  const head = camera.getWorldPosition(new THREE.Vector3()), now = performance.now()/1000;
+  waterMat.uniforms.t.value = now;
+  waterMat.uniforms.fogColor.value.copy(scene.fog.color); waterMat.uniforms.sky.value.copy(scene.background);
+  waterMat.uniforms.fogNear.value = scene.fog.near; waterMat.uniforms.fogFar.value = scene.fog.far;
+  water.visible = Math.hypot(head.x-LAKE.x, head.z-LAKE.z) < 330 && head.y > -9;
+  for (const m of rippleRings) {
+    if (m.userData.t >= 1) { m.position.y = -50; continue; }
+    m.userData.t += dt*0.7; const k = m.userData.t; m.scale.setScalar(0.1+k*m.userData.size); m.position.y = WY+0.03;
+    if (k >= 1) m.userData.t = 1;
+  }
+  const playing = renderer.xr.isPresenting && sized;
+  const body = head.clone(); body.y -= 0.5;
+  const dx = Math.abs(body.x-LAKE.x), dz = Math.abs(body.z-LAKE.z);
+  const inLake = playing && Math.max(dx,dz) < LAKE.h && Math.max(dx,dz) > 20 && body.y < WY+0.1 && body.y > -6;
+  if (inLake !== swimming) { swimming = inLake; if (inLake) { thud(180,900,0.35,mods['Mute'] ? 0 : 0.18,0.8); ripple(body.x, body.z, 2.4); } else thud(260,1400,0.2,mods['Mute'] ? 0 : 0.1,0.8); for (const h of hands) h.rel = null; }
+  const under = head.y < WY && Math.max(dx,dz) < LAKE.h && Math.max(dx,dz) > 20;
+  if (under) { scene.background.set(0x1d7c9a); scene.fog.color.set(0x1d7c9a); scene.fog.near = 0.5; scene.fog.far = 22; hemi.intensity = 1.2; }
+  if (!inLake) return;
+  if (!wasHolding) velocity.y += (mods['Low Gravity'] ? 3 : 9.8)*dt;          // cancel gravity
+  velocity.y += THREE.MathUtils.clamp((WY-0.15-body.y)*5, -8, 2.5)*dt;           // float up to the surface
+  const keep = Math.exp(-2.1*dt); velocity.multiplyScalar(keep);
+  let stroke = 0;
+  for (const h of hands) {
+    if (!h.grip.visible) { h.rel = null; continue; }
+    const p = handPos(h), rel = p.clone().sub(head);
+    if (h.rel && p.y < WY+0.2) {
+      const dv = rel.clone().sub(h.rel);
+      if (dv.length() < 0.6) { velocity.addScaledVector(dv, -2.6); stroke += dv.length(); }
+    }
+    h.rel = rel;
+  }
+  if (velocity.length() > 3.6) velocity.setLength(3.6);
+  splashWait -= dt;
+  if (stroke > 0.05 && splashWait <= 0) { splashWait = 0.35; ripple(body.x+(Math.random()-0.5)*0.6, body.z+(Math.random()-0.5)*0.6, 1.2); thud(300+Math.random()*200, 1500, 0.12, mods['Mute'] ? 0 : 0.06, 0.9); }
+}
+function updateBeasts(dt){
+  updateMods2(dt); updateWater(dt);
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  for (const b of beasts) {
+    const u = b.g.userData;
+    if (u.dead > 0) {
+      b.g.visible = false;
+      if ((u.dead -= dt) <= 0) {
+        u.dead = 0; b.hp = b.max; b.g.visible = true;
+        if (b.g === monster) monster.position.copy(LAIR);
+        else { const L = LEVELS.find(l => l.creature === b.g); if (L) b.g.position.copy(L.home); }
+      }
+    }
+    b.bar.m.visible = (b.show -= dt) > 0;
+    if (b.bar.m.visible) { b.bar.m.position.copy(b.g.position); b.bar.m.position.y += b.up+b.r+0.4; b.bar.m.lookAt(head); }
+  }
+}
+sign('BLASTERS: stronger monsters need more shots', 4.6, 0.4, -31.6,2.4,-26);
 
 const chunks = [];
 let chunkWait = 0;
@@ -3201,9 +3428,6 @@ renderer.setAnimationLoop(() => {
       if (!h.grip.visible) { h.anchor = null; continue; }
       const p = handPos(h);
       const hit = close.find(x => x.distanceToPoint(p) < 0.08);
-      if (h.squeeze && !h.climbing && !mods['Platforms']) {
-        if (close.some(x => x.distanceToPoint(p) < 0.2)) { h.climbing = true; h.anchor = p.clone(); }
-      }
       if (!h.climbing) {
         // let go the moment the hand lifts away from the surface
         if (h.anchor && (p.clone().sub(h.anchor).dot(h.normal) > 0.006 || p.distanceTo(h.anchor) > 0.3)) h.anchor = null;
@@ -3242,7 +3466,24 @@ renderer.setAnimationLoop(() => {
     rig.updateMatrixWorld(true);
     const head = camera.getWorldPosition(new THREE.Vector3());
     const body = head.clone(); body.y -= 0.5;
-    for (const b of (mods['No Clip'] ? [] : close)) {
+    const walls = mods['No Clip'] ? [] : close;
+    const moved = body.clone().sub(lastBody), far = moved.length();
+    if (sized && far > 0.08 && far < 2) {      // bigger jumps are teleports
+      const n = Math.ceil(far/0.08), step = moved.divideScalar(n), p = lastBody.clone();
+      for (let i=0;i<n;i++) {
+        p.add(step);
+        for (const b of walls) {
+          const out = p.clone().sub(b.clampPoint(p, new THREE.Vector3())), d = out.length();
+          if (d > 0 && d < 0.25) {
+            out.normalize(); p.addScaledVector(out, 0.25-d);
+            const into = velocity.dot(out);
+            if (into < 0) velocity.addScaledVector(out, -into);
+          }
+        }
+      }
+      rig.position.add(p.clone().sub(body)); body.copy(p);
+    }
+    for (const b of walls) {
       const near = b.clampPoint(body, new THREE.Vector3());
       const away = body.clone().sub(near);
       const dist = away.length();
@@ -3255,6 +3496,7 @@ renderer.setAnimationLoop(() => {
         if (away.y > 0.7) { velocity.x *= 0.9; velocity.z *= 0.9; }
       }
     }
+    lastBody.copy(body);
     if (mods['Bouncy'] && body.y < 0.35) velocity.y = 6;
     if (body.y < -8.75 && body.y > -13) { rig.position.y += -8.75 - body.y; body.y = -8.75; velocity.y = Math.max(0, velocity.y); }
     if (body.y < 0.2 && body.y > -0.6 && !inHole(body) && Math.abs(body.x) < 1000 && Math.abs(body.z) < 1000) {   // never below the ground
@@ -3268,7 +3510,7 @@ renderer.setAnimationLoop(() => {
   }
   rig.updateMatrixWorld(true);
   for (const h of hands) {
-    h.mesh.position.copy(h.anchor && !h.climbing ? h.anchor : handPos(h));
+    h.mesh.position.copy(h.anchor || handPos(h));
     if (renderer.xr.isPresenting) h.grip.getWorldQuaternion(h.mesh.quaternion);
   }
   updateMonkey();
@@ -3292,6 +3534,7 @@ renderer.setAnimationLoop(() => {
   updateBig(dt);
   updateGuns(dt);
   updateNew(dt);
+  updateBeasts(dt);
   const done = Math.min(1, introTime/3.5);
   fill.scale.x = Math.max(0.01, done); fill.position.x = -(1-done)/2;
   cullChunks();
