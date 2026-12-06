@@ -126,6 +126,7 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem('monkey')) |
 let HAND_COLOR = saved.color ?? 0x7a4a2b;
 let playerName = saved.name ?? 'MONKEY';
 let volume = saved.volume ?? 2;
+let smoothTurn = saved.smoothTurn ?? false, turnSpeed = saved.turnSpeed ?? 3;
 let snapTurn = saved.snapTurn ?? true;   // change this to recolor your hands
 const JUMP = 1.35, MAX_SPEED = 9;
 let sized = false, frames = 0;
@@ -236,7 +237,7 @@ const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'
   'Grapple':false,'Dash':false,'Slow Motion':false,'Snowfall':false,'Full Bright':false,'Show Buttons':false,'Hyper Fly':false,'Golden Monkey':false,
   'Calm Monster':false,'Mega Jump':false,'Sparkles':false,'Big Head':false,'Hover':false,'Block Builder':false,'Paint':false,
   'Aim Teleport':false,'Super Speed':false,'Stun Monster':false,'Find Monster':false,'Fireworks':false,'Meteor Shower':false,
-  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Balloon Friend':false,'Send To Cave':false,'Send Home':false,'Sky Drop':false,'Chicken Noise':false,'Ghost Scare':false,'Sneeze':false,'Disco Friend':false,'Neon Trail':false,'Hearts':false,'Party Mode':false,'Super Bounce':false,'Ice Skates':false,'Star Trail':false,'Radar':false,'Quick Heal':false,'Go To Friend':false,'Money Printer':false,'Unlock All':false,'Mighty Sword':false,'Giant Sword':false,'Tornado':false,'Dragon Breath':false,'UFO':false,'Starfall':false,'Next Level':false,'Rain':false,'Firefly Swarm':false,'Glide':false,'Rocket Jump':false,'Freeze Creatures':false,'Return Home':false,'Open All Gates':false,'Coin Shower':false,'Moon Gravity':false,'Disco Floor':false,'Kick Hammer':false,'Lanterns':false,'Slow Fall':false,'Butterfly Swarm':false,'Pulse Ring':false,'Feather Fall':false,'Zero G':false,'Double Jump':false,'Rapid Fire':false,'Double Coins':false,'Triple Jump':false,'One Shot':false,'Mega Coins':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Balloon Friend':false,'Send To Cave':false,'Send Home':false,'Sky Drop':false,'Chicken Noise':false,'Ghost Scare':false,'Sneeze':false,'Disco Friend':false,'Neon Trail':false,'Hearts':false,'Party Mode':false,'Super Bounce':false,'Ice Skates':false,'Star Trail':false,'Radar':false,'Quick Heal':false,'Go To Friend':false,'Money Printer':false,'Unlock All':false,'Mighty Sword':false,'Giant Sword':false,'Tornado':false,'Dragon Breath':false,'UFO':false,'Starfall':false,'Next Level':false,'Rain':false,'Firefly Swarm':false,'Glide':false,'Rocket Jump':false,'Freeze Creatures':false,'Return Home':false,'Open All Gates':false,'Coin Shower':false,'Moon Gravity':false,'Disco Floor':false,'Kick Hammer':false,'Joystick Fly':false,'Lanterns':false,'Slow Fall':false,'Butterfly Swarm':false,'Pulse Ring':false,'Feather Fall':false,'Zero G':false,'Double Jump':false,'Rapid Fire':false,'Double Coins':false,'Triple Jump':false,'One Shot':false,'Mega Coins':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
@@ -256,11 +257,11 @@ const TROLLS = ['Balloon Friend','Send To Cave','Send Home','Sky Drop','Chicken 
 const TIERS = {     // each level up has stronger powers
   'Basic':['Lanterns','Slow Fall','Butterfly Swarm','Pulse Ring','Rain','Firefly Swarm','Neon Trail','Hearts','Party Mode','Low Gravity','Big Hands','Big Head','Rainbow','Sparkles','Bubbles','Confetti','Night','Mute','Go Home','All Off'],
   'Beta Tester':['Feather Fall','Zero G','Double Jump','Glide','Rocket Jump','Super Bounce','Ice Skates','Star Trail','Super Jump','Long Arms','Platforms','Block Builder','Paint','Hover','Moon Jump','Dash','Bouncy','Tall','Tiny','Slow Motion','Banana Rain','Snowfall','All Off'],
-  'Moderator':['Triple Jump','Rapid Fire','Double Coins','Freeze Creatures','Return Home','Radar','Quick Heal','Go To Friend','Fly','Speed','Super Speed','No Clip','Grapple','Rocket Feet','Aim Teleport','Freeze','Full Bright','Show Buttons','Find Monster','Stun Monster','Go Home','All Off'],
-  'Owner':['Kick Hammer','One Shot','Mega Coins','Rapid Fire','Triple Jump','Double Jump','Feather Fall','Zero G','Lanterns','Butterfly Swarm','Pulse Ring','Open All Gates','Coin Shower','Moon Gravity','Disco Floor','Money Printer','Unlock All','Mighty Sword','Giant Sword','Tornado','Dragon Breath','UFO','Starfall','Next Level','God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
+  'Moderator':['Joystick Fly','Triple Jump','Rapid Fire','Double Coins','Freeze Creatures','Return Home','Radar','Quick Heal','Go To Friend','Fly','Speed','Super Speed','No Clip','Grapple','Rocket Feet','Aim Teleport','Freeze','Full Bright','Show Buttons','Find Monster','Stun Monster','Go Home','All Off'],
+  'Owner':['Kick Hammer','Joystick Fly','One Shot','Mega Coins','Rapid Fire','Triple Jump','Double Jump','Feather Fall','Zero G','Lanterns','Butterfly Swarm','Pulse Ring','Open All Gates','Coin Shower','Moon Gravity','Disco Floor','Money Printer','Unlock All','Mighty Sword','Giant Sword','Tornado','Dragon Breath','UFO','Starfall','Next Level','God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
 };
 const CATS = {
-  'Player':['Slow Fall','Feather Fall','Zero G','Double Jump','Triple Jump','Fly','Hyper Fly','Speed','Super Speed','Sonic Speed','Super Jump','Mega Jump','Moon Jump','Rocket Jump','Long Arms','Mega Reach','Low Gravity','Moon Gravity','Glide','Hover','Dash','Bouncy','Super Bounce','Ice Skates','Grapple','Rocket Feet','No Clip','Sky Lift','Wall Walk','Wings','Freeze','Tall','Tiny','Slow Motion','Aim Teleport'],
+  'Player':['Joystick Fly','Slow Fall','Feather Fall','Zero G','Double Jump','Triple Jump','Fly','Hyper Fly','Speed','Super Speed','Sonic Speed','Super Jump','Mega Jump','Moon Jump','Rocket Jump','Long Arms','Mega Reach','Low Gravity','Moon Gravity','Glide','Hover','Dash','Bouncy','Super Bounce','Ice Skates','Grapple','Rocket Feet','No Clip','Sky Lift','Wall Walk','Wings','Freeze','Tall','Tiny','Slow Motion','Aim Teleport'],
   'Visual':['Lanterns','Butterfly Swarm','Pulse Ring','Rainbow','Big Hands','Giant Paws','Big Head','Golden Monkey','Giant Monkey','Night','Disco Sky','Disco Floor','Rainbow World','Party Mode','Aurora','Neon Trail','Star Trail','Sparkles','Hearts','Bubbles','Confetti','Snowfall','Rain','Banana Rain','Firefly Swarm','Full Bright','Power Rings','Banana Halo','Gem Rain','Starfall','Coin Shower'],
   'Fun':['Rapid Fire','One Shot','Platforms','Block Builder','Paint','Fireballs','Lightning','Shockwave','Black Hole','Tornado','Dragon Breath','UFO','Meteor Shower','Fireworks','Monkey Clones','Bring Bot','Pet Monster','Mighty Sword','Giant Sword'],
   'Tools':['Kick Hammer','Go Home','Return Home','Go To Friend','Mute','All Off']
@@ -434,6 +435,13 @@ function updateMenu(dt){
     }
   }
   const forward = camera.getWorldDirection(new THREE.Vector3());
+  // Joystick Fly: left stick flies where you look, right stick up and down (for playing sitting down)
+  if (mods['Joystick Fly']) {
+    const ax = pad('left')?.axes, ry = pad('right')?.axes[3] || 0;
+    velocity.set(0,0,0);
+    if (ax && Math.hypot(ax[2],ax[3]) > 0.15) { const side = new THREE.Vector3(-forward.z,0,forward.x).normalize(); rig.position.addScaledVector(forward, -ax[3]*8*dt).addScaledVector(side, ax[2]*8*dt); }
+    if (Math.abs(ry) > 0.15) rig.position.y -= ry*6*dt;
+  }
   // Fly: hold A. Speed: push the left stick.
   if ((mods['Fly'] || mods['Hyper Fly']) && pad('right')?.buttons[4]?.pressed) velocity.copy(forward).multiplyScalar(mods['Hyper Fly'] ? 32 : 14);
   const axes = pad('left')?.axes;
@@ -737,9 +745,10 @@ for (let i=0;i<24;i++) block(-60-i*4, 3+i*0.7, 60+Math.sin(i/2)*6, 2.6,0.5,2.6, 
 const sys = new THREE.Group();
 sys.visible = false;
 scene.add(sys);
+const rep0 = {t:0};
 let screen = 'main', sysButtons = [], sysHeld = false, sysLocked = true, turnHeld = false;
 function save(){
-  try { localStorage.setItem('monkey', JSON.stringify({color:HAND_COLOR, name:playerName, volume, snapTurn})); } catch {}
+  try { localStorage.setItem('monkey', JSON.stringify({color:HAND_COLOR, name:playerName, volume, snapTurn, smoothTurn, turnSpeed})); } catch {}
 }
 const tag = canvasPlane(0.5,0.12,500,120);
 tag.m.layers.set(3);
@@ -872,7 +881,8 @@ function show(name){
     back();
   } else if (name === 'settings') {
     row('Volume: '+['Off','Low','Medium','High'][volume], 0, () => { volume = (volume+1)%4; save(); show(name); });
-    row('Snap Turn: '+(snapTurn ? 'On' : 'Off'), 1, () => { snapTurn = !snapTurn; save(); show(name); });
+    row('Turning: '+(snapTurn ? 'Snap' : smoothTurn ? 'Smooth' : 'Off'), 1, () => { if (snapTurn) { snapTurn = false; smoothTurn = true; } else if (smoothTurn) smoothTurn = false; else snapTurn = true; save(); show(name); });
+    row('Smooth Turn Speed: '+turnSpeed+' / 5', 5, () => { turnSpeed = turnSpeed%5+1; save(); show(name); });
     row('Voice Chat: '+voiceLabel(), 2, () => { voiceToggle(); }, vc.mic && !vc.muted ? '#1f9a5a' : undefined);
     row('Name Tag: '+(tag.m.visible ? 'On' : 'Off'), 3, () => { tag.m.visible = !tag.m.visible; show(name); });
     row('Turn All Mods Off', 4, () => { for (const k in mods) mods[k] = false; buttons.forEach(draw); setSky('Sunset'); }, '#b03a2e');
@@ -929,6 +939,12 @@ function updateSys(){
     for (const h of hands) { h.anchor = null; h.last = null; h.climbing = false; }
   }
   turnHeld = Math.abs(x) > 0.5;
+  const nowT = performance.now(), dtT = Math.min(0.1, (nowT-(rep0.t || nowT))/1000); rep0.t = nowT;
+  if (smoothTurn && !snapTurn && Math.abs(x) > 0.15) {
+    const angle = -Math.sign(x)*(Math.abs(x)-0.15)/0.85*[0,45,80,120,170,240][turnSpeed]*Math.PI/180*dtT, up = new THREE.Vector3(0,1,0);
+    rig.position.sub(head).applyAxisAngle(up, angle).add(head);
+    rig.rotateY(angle);
+  }
   const right = hands.find(h => h.side === 'right');
   if (sys.visible) {
     sys.position.copy(rig.position).add(sys.userData.offset); sys.position.y -= 0.12;
@@ -3004,7 +3020,7 @@ const fill = lit(new THREE.PlaneGeometry(1,0.05), 0x3ccf7a, 0,0,0.004, loader);
 
 // ---- devlog board in the spawn treehouse (add the newest version at the top) ----
 const DEVLOG = [
-  ['v43', ['tunnels under the arena w/ stairs on both sides (pvp works down there too)', 'guns cant hurt players outside the arena anymore', 'VOICE CHAT!! tap the mic button on the page or in settings (u hear ppl better when theyre close)', 'fixed going thru the roof in the horror place', 'christmas stuff is on the board next to this one']],
+  ['v43', ['joystick fly mod in the moderator menu (play sitting down) + smooth turn w/ adjustable speed in settings', 'tunnels under the arena w/ stairs on both sides (pvp works down there too)', 'guns cant hurt players outside the arena anymore', 'VOICE CHAT!! tap the mic button on the page or in settings (u hear ppl better when theyre close)', 'fixed going thru the roof in the horror place', 'christmas stuff is on the board next to this one']],
   ['v42', ['lake around the lighthouse!! u can swim in it', 'swim by pushing ur hands thru the water or use the left stick', 'fixed spawning inside the lighthouse n other teleport spots', 'lake shore is a smooth slope now']],
   ['v41', ['12 new mods in the basic, beta n mod menus', 'way more stuff to see in the crystal, mushroom, stone circle n lighthouse lands', 'a few new far away spots too']],
   ['v40', ['rolling monkey is smaller n cuter', 'he rolls any way and bonks off walls']],
