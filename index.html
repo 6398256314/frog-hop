@@ -81,10 +81,15 @@ block(600,-0.5,-835, 140,1,330, 0x55aa55);
 block(600,-0.5,235, 140,1,1530, 0x55aa55);
 block(600,-0.5,-600, 40,1,40, 0x55aa55);                                  // the island
 block(600,-4,-600, 140,1,140, 0xe3c16f);                                  // sandy lake floor
-for (const [a,b,top] of [[0,7,-0.8],[7,14,-1.8],[14,21,-2.8]]) {          // shallow steps down from the shore
-  const o = LAKE.h-a, i = LAKE.h-b, h = top+3.5;
+const strips = (o,i,top) => {                                        // a square ring of floor between half-widths i and o
+  const h = Math.max(0.1, top+3.5);
   for (const [x0,x1,z0,z1] of [[-o,o,i,o],[-o,o,-o,-i],[-o,-i,-i,i],[i,o,-i,i]]) block(LAKE.x+(x0+x1)/2, top-h/2, LAKE.z+(z0+z1)/2, x1-x0, h, z1-z0, 0xe3c16f);
+};
+for (let k=0;k<9;k++) {                                                 // gentle steps down from the shore and from the island
+  strips(LAKE.h-2.4*k, LAKE.h-2.4*(k+1), -0.6-0.32*k);
+  strips(20+2.4*(k+1), 20+2.4*k, -0.6-0.32*k);
 }
+for (const [x,z,w,d] of [[0,-LAKE.h-3,LAKE.h*2+12,6],[0,LAKE.h+3,LAKE.h*2+12,6],[-LAKE.h-3,0,6,LAKE.h*2],[LAKE.h+3,0,6,LAKE.h*2]]) block(LAKE.x+x, 0.03, LAKE.z+z, w, 0.06, d, 0xe3c16f);   // beach
 block(0,-0.5,-409, 8,1,1182, 0x55aa55);
 block(0,-0.5,598, 8,1,804, 0x55aa55);
 for (const [x,z] of [[-1000,0],[1000,0]]) block(x,2,z, 1,4,2000, 0x335533);
@@ -810,7 +815,7 @@ function sysPanel(title){
   p.m.renderOrder = 1;
   sys.add(p.m);
 }
-const PLACES = {'Arena':[0,-84], 'Targets':[30,-28],'Cabin':[-100,137], 'Plaza':[0,0], 'Cave':[0,179], 'Treehouse':[-50,-50], 'Sword Dealer':[0,-166], 'Lighthouse':[600,-600], 'Stone Circle':[-600,-500], 'Mushroom Land':[550,550], 'Crystal Field':[-550,600], 'Castle':[0,-75], 'Village':[90,-14], 'Pyramid':[-95,0], 'Winter':[0,100]};
+const PLACES = {'Arena':[0,-84], 'Targets':[30,-28],'Cabin':[-100,137], 'Plaza':[0,0], 'Cave':[0,179], 'Treehouse':[-50,-50], 'Sword Dealer':[0,-166], 'Lighthouse':[600,-588], 'Stone Circle':[-600,-509], 'Mushroom Land':[530,540], 'Crystal Field':[-550,586], 'Castle':[0,-75], 'Village':[90,-14], 'Pyramid':[-95,0], 'Winter':[0,95]};
 const SKIES = {'Sunset':[0xf2b28c,1.8], 'Day':[0x87ceeb,2.2], 'Night':[0x0b1030,0.15], 'Candy':[0xffb7e0,1.8]};
 function setSky(n){ skyName = n; }
 function show(name){
@@ -2945,7 +2950,7 @@ const fill = lit(new THREE.PlaneGeometry(1,0.05), 0x3ccf7a, 0,0,0.004, loader);
 
 // ---- devlog board in the spawn treehouse (add the newest version at the top) ----
 const DEVLOG = [
-  ['v42', ['lake around the lighthouse!! u can swim in it', 'swim by pushing ur hands thru the water', 'dont forget to look under the water']],
+  ['v42', ['lake around the lighthouse!! u can swim in it', 'swim by pushing ur hands thru the water or use the left stick', 'fixed spawning inside the lighthouse n other teleport spots', 'lake shore is a smooth slope now']],
   ['v41', ['12 new mods in the basic, beta n mod menus', 'way more stuff to see in the crystal, mushroom, stone circle n lighthouse lands', 'a few new far away spots too']],
   ['v40', ['rolling monkey is smaller n cuter', 'he rolls any way and bonks off walls']],
 ];
@@ -3347,6 +3352,11 @@ function updateWater(dt){
       if (dv.length() < 0.6) { velocity.addScaledVector(dv, -2.6); stroke += dv.length(); }
     }
     h.rel = rel;
+  }
+  const sx = pad('left')?.axes;                                    // or just push the left stick to swim where you look
+  if (sx && Math.hypot(sx[2],sx[3]) > 0.2) {
+    const f = camera.getWorldDirection(new THREE.Vector3()), side = new THREE.Vector3(-f.z,0,f.x).normalize();
+    velocity.addScaledVector(f, -sx[3]*5*dt).addScaledVector(side, sx[2]*5*dt);
   }
   if (velocity.length() > 3.6) velocity.setLength(3.6);
   splashWait -= dt;
