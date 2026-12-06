@@ -40,7 +40,7 @@ rig.position.copy(SPAWN);
 
 const solids = [];
 function kindOf(c){
-  if ([0x55aa55,0x2e7d32,0x66bb6a,0x3fa34d,0x335533].includes(c)) return 'grass';
+  if ([0x55aa55,0xeaf2fa,0x2e7d32,0x66bb6a,0x3fa34d,0x335533].includes(c)) return 'grass';
   if ([0x996633,0x6b4423,0x8d6e63,0xa0743c,0x8d5a2b].includes(c)) return 'wood';
   if ([0xd63c3c,0xf5f0dc,0xb03a2e].includes(c)) return 'squish';
   if (c === 0xe3c16f) return 'sand';
@@ -73,13 +73,13 @@ function block(x,y,z,w,h,d,color){
     r.position.set(x+Math.cos(i*1.57)*w*0.55, y-h/2+w*0.35, z+Math.sin(i*1.57)*w*0.55); r.rotation.set(Math.sin(i*1.57)*0.7,0,-Math.cos(i*1.57)*0.7); scene.add(r);
   }
 }
-block(-502,-0.5,0, 996,1,2000, 0x55aa55);       // ground, with a hole for the cave stairs
+block(-502,-0.5,0, 996,1,2000, 0xeaf2fa);       // ground, with a hole for the cave stairs
 const LAKE = {x:600, z:-600, h:70};              // swimmable lake around the lighthouse
-block(267,-0.5,0, 526,1,2000, 0x55aa55);
-block(835,-0.5,0, 330,1,2000, 0x55aa55);
-block(600,-0.5,-835, 140,1,330, 0x55aa55);
-block(600,-0.5,235, 140,1,1530, 0x55aa55);
-block(600,-0.5,-600, 40,1,40, 0x55aa55);                                  // the island
+block(267,-0.5,0, 526,1,2000, 0xeaf2fa);
+block(835,-0.5,0, 330,1,2000, 0xeaf2fa);
+block(600,-0.5,-835, 140,1,330, 0xeaf2fa);
+block(600,-0.5,235, 140,1,1530, 0xeaf2fa);
+block(600,-0.5,-600, 40,1,40, 0xeaf2fa);                                  // the island
 block(600,-4,-600, 140,1,140, 0xe3c16f);                                  // sandy lake floor
 const strips = (o,i,top) => {                                        // a square ring of floor between half-widths i and o
   const h = Math.max(0.1, top+3.5);
@@ -90,8 +90,8 @@ for (let k=0;k<9;k++) {                                                 // gentl
   strips(20+2.4*(k+1), 20+2.4*k, -0.6-0.32*k);
 }
 for (const [x,z,w,d] of [[0,-LAKE.h-3,LAKE.h*2+12,6],[0,LAKE.h+3,LAKE.h*2+12,6],[-LAKE.h-3,0,6,LAKE.h*2],[LAKE.h+3,0,6,LAKE.h*2]]) block(LAKE.x+x, 0.03, LAKE.z+z, w, 0.06, d, 0xe3c16f);   // beach
-block(0,-0.5,-409, 8,1,1182, 0x55aa55);
-block(0,-0.5,598, 8,1,804, 0x55aa55);
+block(0,-0.5,-409, 8,1,1182, 0xeaf2fa);
+block(0,-0.5,598, 8,1,804, 0xeaf2fa);
 for (const [x,z] of [[-1000,0],[1000,0]]) block(x,2,z, 1,4,2000, 0x335533);
 for (const z of [-1000,1000]) block(0,2,z, 2000,4,1, 0x335533);
 
@@ -816,7 +816,7 @@ function sysPanel(title){
   sys.add(p.m);
 }
 const PLACES = {'Arena':[0,-84], 'Targets':[30,-28],'Cabin':[-100,137], 'Plaza':[0,0], 'Cave':[0,179], 'Treehouse':[-50,-50], 'Sword Dealer':[0,-166], 'Lighthouse':[600,-588], 'Stone Circle':[-600,-509], 'Mushroom Land':[530,540], 'Crystal Field':[-550,586], 'Castle':[0,-75], 'Village':[90,-14], 'Pyramid':[-95,0], 'Winter':[0,95]};
-const SKIES = {'Sunset':[0xf2b28c,1.8], 'Day':[0x87ceeb,2.2], 'Night':[0x0b1030,0.15], 'Candy':[0xffb7e0,1.8]};
+const SKIES = {'Sunset':[0xb99ac9,1.7], 'Day':[0x87ceeb,2.2], 'Night':[0x0b1030,0.15], 'Candy':[0xffb7e0,1.8]};
 function setSky(n){ skyName = n; }
 function show(name){
   screen = name;
@@ -868,7 +868,7 @@ function show(name){
   } else if (name === 'settings') {
     row('Volume: '+['Off','Low','Medium','High'][volume], 0, () => { volume = (volume+1)%4; save(); show(name); });
     row('Snap Turn: '+(snapTurn ? 'On' : 'Off'), 1, () => { snapTurn = !snapTurn; save(); show(name); });
-    row('Fireflies: '+(flies[0].visible ? 'On' : 'Off'), 2, () => { const on = !flies[0].visible; flies.forEach(f => f.visible = on); show(name); });
+    row('Voice Chat: '+voiceLabel(), 2, () => { voiceToggle(); }, vc.mic && !vc.muted ? '#1f9a5a' : undefined);
     row('Name Tag: '+(tag.m.visible ? 'On' : 'Off'), 3, () => { tag.m.visible = !tag.m.visible; show(name); });
     row('Turn All Mods Off', 4, () => { for (const k in mods) mods[k] = false; buttons.forEach(draw); setSky('Sunset'); }, '#b03a2e');
     back();
@@ -1306,7 +1306,7 @@ function setStatus(text){
   if (sys.visible && (screen === 'mp' || screen === 'join')) show('mp');
 }
 function send(msg){ if (net.conn?.open) net.conn.send(msg); }
-function dropFriend(){ if (net.conn) { record.w = record.l = record.streak = 0; duel.state = 'wait'; } for (const id of [...remote.keys()]) removeRemote(id); shared.clear(); friendMods.clear(); net.conn = null; friendState = null; friend.visible = false; friendTorch.intensity = 0; }
+function dropFriend(){ stopRemote(); if (net.conn) { record.w = record.l = record.streak = 0; duel.state = 'wait'; } for (const id of [...remote.keys()]) removeRemote(id); shared.clear(); friendMods.clear(); net.conn = null; friendState = null; friend.visible = false; friendTorch.intensity = 0; }
 function leaveRoom(text){
   clearTimeout(net.timer);
   const peer = net.peer;
@@ -1325,6 +1325,7 @@ function startPeer(id){
     else if (!net.conn?.open) leaveRoom('Connection failed');
   });
   peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) peer.reconnect(); });
+  peer.on('call', call => { if (net.peer !== peer) return; voiceCtx(); call.answer(vc.silent); attachCall(call); });
   return peer;
 }
 function hostRoom(){
@@ -1357,6 +1358,7 @@ function wire(c){
     finds.forEach((f,i) => { if (f.done) send({t:'find', i}); });
     setStatus('Friend connected!');
     clickSound();
+    if (!net.isHost) setTimeout(callFriend, 700);
   });
   c.on('data', m => onData(c, m));
   const gone = () => {
@@ -1773,9 +1775,9 @@ function updateDread(dt){
 }
 
 // ---- cosmetics ----
-const COSMETICS = {Hat:['None','Top Hat','Crown','Party Hat','Halo','Wizard Hat','Cowboy Hat','Horn Helmet','Propeller Cap','Pirate Hat','Chef Hat','Flower Crown','Headphones','Cat Ears'],
-  Face:['None','Shades','Clown Nose','Mustache','Round Glasses','Eye Patch','Heart Glasses'], Neck:['None','Bow Tie','Scarf','Gold Chain','Medal','Flower Lei'], Back:['None','Cape','Backpack','Angel Wings','Jet Pack','Royal Cape','Butterfly Wings','Turtle Shell']};
-const PRICES = {'Wizard Hat':60,'Cowboy Hat':40,'Horn Helmet':80,'Propeller Cap':50,'Mustache':25,'Round Glasses':30,'Gold Chain':100,'Angel Wings':150,'Jet Pack':120,'Royal Cape':200,'Pirate Hat':70,'Chef Hat':45,'Flower Crown':55,'Headphones':65,'Cat Ears':50,'Eye Patch':20,'Heart Glasses':45,'Medal':60,'Flower Lei':40,'Butterfly Wings':170,'Turtle Shell':90};
+const COSMETICS = {Hat:['None','Top Hat','Crown','Party Hat','Halo','Wizard Hat','Cowboy Hat','Horn Helmet','Propeller Cap','Pirate Hat','Chef Hat','Flower Crown','Headphones','Cat Ears','Santa Hat','Elf Hat','Antlers','Snowflake Crown'],
+  Face:['None','Shades','Clown Nose','Mustache','Round Glasses','Eye Patch','Heart Glasses','Rudolph Nose','Santa Beard'], Neck:['None','Bow Tie','Scarf','Gold Chain','Medal','Flower Lei','Christmas Scarf','Jingle Bells'], Back:['None','Cape','Backpack','Angel Wings','Jet Pack','Royal Cape','Butterfly Wings','Turtle Shell','Present Pack','Candy Wings','Snow Cape']};
+const PRICES = {'Wizard Hat':60,'Cowboy Hat':40,'Horn Helmet':80,'Propeller Cap':50,'Mustache':25,'Round Glasses':30,'Gold Chain':100,'Angel Wings':150,'Jet Pack':120,'Royal Cape':200,'Pirate Hat':70,'Chef Hat':45,'Flower Crown':55,'Headphones':65,'Cat Ears':50,'Eye Patch':20,'Heart Glasses':45,'Medal':60,'Flower Lei':40,'Butterfly Wings':170,'Turtle Shell':90,'Santa Hat':40,'Elf Hat':35,'Antlers':55,'Snowflake Crown':90,'Rudolph Nose':25,'Santa Beard':45,'Christmas Scarf':40,'Jingle Bells':30,'Present Pack':70,'Candy Wings':150,'Snow Cape':120};
 const bank = {coins:50, owned:[]};
 try { const old = JSON.parse(localStorage.getItem('monkeyBank')); if (old) { bank.coins = +old.coins || 0; bank.owned = [...old.owned]; } } catch {}
 function saveBank(){ try { localStorage.setItem('monkeyBank', JSON.stringify(bank)); } catch {} }
@@ -1797,6 +1799,17 @@ function cosmetic(name){
   if (name === 'Cape') add(new THREE.PlaneGeometry(0.32,0.46),0xb0203a, 0,-0.07,0.19).rotation.x = -0.18;
   if (name === 'Backpack') { add(new THREE.BoxGeometry(0.2,0.24,0.11),0x3f6fb5, 0,0,0.19); add(new THREE.BoxGeometry(0.14,0.09,0.03),0xffd54a, 0,-0.05,0.26); }
   const ballAt = (r,c,x,y,z) => add(new THREE.SphereGeometry(r,10,8),c,x,y,z);
+  if (name === 'Santa Hat') { add(new THREE.ConeGeometry(0.105,0.3,14),0xd63c3c, 0.02,0.28,0).rotation.z = -0.25; add(new THREE.TorusGeometry(0.1,0.03,8,18),0xffffff, 0,0.14,0).rotation.x = Math.PI/2; ballAt(0.04,0xffffff, 0.085,0.42,0); }
+  if (name === 'Elf Hat') { add(new THREE.ConeGeometry(0.09,0.36,14),0x2f9e4f, 0.02,0.3,0).rotation.z = -0.3; add(new THREE.TorusGeometry(0.09,0.028,8,18),0xd63c3c, 0,0.14,0).rotation.x = Math.PI/2; ballAt(0.035,0xffd54a, 0.1,0.47,0); }
+  if (name === 'Antlers') for (const x of [-1,1]) { add(new THREE.BoxGeometry(0.016,0.2,0.016),0x8d5a2b, x*0.09,0.22,0).rotation.z = -x*0.35; add(new THREE.BoxGeometry(0.013,0.09,0.013),0x8d5a2b, x*0.13,0.27,0).rotation.z = -x*0.9; add(new THREE.BoxGeometry(0.013,0.07,0.013),0x8d5a2b, x*0.12,0.2,0).rotation.z = -x*0.9; }
+  if (name === 'Snowflake Crown') { add(new THREE.CylinderGeometry(0.1,0.1,0.04,16,1,true),0xcfeeff, 0,0.17,0); for (let i=0;i<6;i++) { add(new THREE.BoxGeometry(0.014,0.1,0.014),0xffffff, Math.cos(i*1.047)*0.1,0.25,Math.sin(i*1.047)*0.1); ballAt(0.016,0x9fe8ff, Math.cos(i*1.047)*0.1,0.31,Math.sin(i*1.047)*0.1); } }
+  if (name === 'Rudolph Nose') ballAt(0.04,0xff1f1f, 0,-0.04,-0.225);
+  if (name === 'Santa Beard') { ballAt(0.1,0xffffff, 0,-0.1,-0.17).scale.set(1.1,1.2,0.7); for (const x of [-0.04,0.04]) ballAt(0.04,0xffffff, x,-0.045,-0.21); }
+  if (name === 'Christmas Scarf') { add(new THREE.TorusGeometry(0.11,0.032,8,20),0xc62828, 0,0.15,0).rotation.x = Math.PI/2; add(new THREE.BoxGeometry(0.06,0.17,0.02),0x2e7d32, 0.06,0.05,-0.15); add(new THREE.BoxGeometry(0.062,0.025,0.022),0xffffff, 0.06,0.06,-0.15); add(new THREE.BoxGeometry(0.062,0.025,0.022),0xffffff, 0.06,0.01,-0.15); }
+  if (name === 'Jingle Bells') { add(new THREE.TorusGeometry(0.115,0.012,6,20),0xc62828, 0,0.14,0).rotation.x = Math.PI/2; for (let i=0;i<6;i++) ballAt(0.026,0xffd54a, Math.cos(i*1.047)*0.115,0.12,Math.sin(i*1.047)*0.115); }
+  if (name === 'Present Pack') { add(new THREE.BoxGeometry(0.2,0.24,0.12),0xd63c3c, 0,0,0.19); add(new THREE.BoxGeometry(0.03,0.25,0.125),0xffd54a, 0,0,0.19); add(new THREE.BoxGeometry(0.21,0.03,0.125),0xffd54a, 0,0.02,0.19); ballAt(0.03,0xffd54a, -0.03,0.14,0.19); ballAt(0.03,0xffd54a, 0.03,0.14,0.19); }
+  if (name === 'Candy Wings') for (const x of [-1,1]) { ballAt(0.14,0xffffff, x*0.2,0.1,0.19).scale.set(1,1.1,0.12); ballAt(0.1,0xd63c3c, x*0.17,-0.07,0.19).scale.set(1,1.1,0.12); ballAt(0.05,0xd63c3c, x*0.23,0.15,0.2).scale.z = 0.3; }
+  if (name === 'Snow Cape') { add(new THREE.PlaneGeometry(0.34,0.5),0xf4f9ff, 0,-0.08,0.19).rotation.x = -0.18; add(new THREE.BoxGeometry(0.36,0.05,0.04),0xffffff, 0,0.15,0.2); for (const x of [-0.1,0.05,0.12]) ballAt(0.012,0x1c1c1c, x,-0.12,0.2); }
   if (name === 'Pirate Hat') { add(cyl(0.12,0.16,0.07),0x141414, 0,0.17,0); add(new THREE.SphereGeometry(0.11,12,8,0,6.283,0,1.57),0x141414, 0,0.19,0); ballAt(0.025,0xf5f0dc, 0,0.22,-0.115); }
   if (name === 'Chef Hat') { add(cyl(0.09,0.09,0.12),0xffffff, 0,0.2,0); for (const x of [-0.06,0,0.06]) ballAt(0.07,0xffffff, x,0.29,0); }
   if (name === 'Flower Crown') for (let i=0;i<10;i++) ballAt(0.032,[0xff6fb5,0xffd54a,0xffffff,0x9b59ff][i%4], Math.cos(i*0.628)*0.12,0.14,Math.sin(i*0.628)*0.12);
@@ -1869,8 +1882,9 @@ for (let i=0;i<8;i++) { const a = i/8*Math.PI*2 + 0.39; block(Math.cos(a)*12.5, 
 sign('MONKEY SHOP', 4, 0.8, 0,4.6,-11, 0);
 const coinSign = sign('Coins: '+bank.coins, 1.8, 0.4, 0,2.2,-5, 0);
 sign('Touch an item to buy or wear it', 3, 0.35, 0,1.75,-5, 0, '#ffffff');
+const STANDS = [[2.7, -7.5], [8.0, -0.3], [6.8, 4.3], [3.2, 7.3], [-1.5, 7.9], [-5.7, 5.6], [-5.5, -6.9], [-1.3, -8.7], [6.9, -5.5], [8.1, -3.5], [-7.6, -5.8], [-4.0, -8.7], [9.5, 1.6], [1.8, 9.4], [-4.9, 8.3], [-8.2, 5.1], [0.3, -10.4], [2.6, -10.1], [10.2, -2.0], [7.1, -8.7], [8.8, -7.0], [-11.2, 0.5], [-11.0, -1.8], [-3.2, -11.6], [7.4, 9.4], [3.2, 11.6], [-9.4, 7.4], [-11.6, 3.2], [0.3, -12.8], [12.7, 1.5], [11.3, 6.0], [-11.3, -6.0], [-10.0, -8.0], [-8.4, -9.7], [-6.5, -11.0], [10.0, -9.2], [11.4, -7.4], [13.1, 3.7], [9.6, 9.6], [1.4, 13.5], [-3.2, 13.2], [-13.5, 2.0]];
 const stands = Object.keys(PRICES).map((name,i) => {
-  const a = (i%11)/11*Math.PI*2 + (i < 11 ? 0.31 : 0.6), ring = i < 11 ? 8 : 10.6, x = Math.cos(a)*ring, z = Math.sin(a)*ring, face = Math.atan2(-x,-z);
+  const [x,z] = STANDS[i] || STANDS[i%STANDS.length], face = Math.atan2(-x,-z);
   block(x,0.35,z, 0.8,0.7,0.8, 0xa0743c);
   const slot = Object.keys(COSMETICS).find(k => COSMETICS[k].includes(name));
   const show3d = cosmetic(name), holder = new THREE.Group();
@@ -2950,6 +2964,7 @@ const fill = lit(new THREE.PlaneGeometry(1,0.05), 0x3ccf7a, 0,0,0.004, loader);
 
 // ---- devlog board in the spawn treehouse (add the newest version at the top) ----
 const DEVLOG = [
+  ['v43', ['VOICE CHAT!! tap the mic button on the page or in settings (u hear ppl better when theyre close)', 'fixed going thru the roof in the horror place', 'christmas stuff is on the board next to this one']],
   ['v42', ['lake around the lighthouse!! u can swim in it', 'swim by pushing ur hands thru the water or use the left stick', 'fixed spawning inside the lighthouse n other teleport spots', 'lake shore is a smooth slope now']],
   ['v41', ['12 new mods in the basic, beta n mod menus', 'way more stuff to see in the crystal, mushroom, stone circle n lighthouse lands', 'a few new far away spots too']],
   ['v40', ['rolling monkey is smaller n cuter', 'he rolls any way and bonks off walls']],
@@ -2968,6 +2983,18 @@ const DEVLOG = [
   }
   p.tex.needsUpdate = true;
   p.m.position.set(-50,5.75,-58.72); world2.add(p.m);
+}
+{
+  const XMAS_LOG = ['snow is falling everywhere n the ground is all snowy', 'giant xmas tree at the plaza with a sleigh n reindeer', 'little trees, snowmen, candy canes n blinking lights all over the map', 'the lake is frozen now, go walk on it lol', '11 new christmas cosmetics in the shop, bigger shop too', 'find 8 hidden presents for coins (check the quest board)', 'jukebox upstairs plays jingle bells now'];
+  const p = canvasPlane(3.4,2.3,1020,690), g = p.g;
+  round(g,0,0,1020,690,36,'#b02a2a'); round(g,18,18,984,654,24,'#0f2a1a');
+  g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = 'bold 54px sans-serif'; g.fillText('CHRISTMAS UPDATE',510,88);
+  for (let i=0;i<14;i++) { g.fillStyle = ['#ff3b3b','#3bff6a','#ffe03b','#3bb5ff'][i%4]; g.beginPath(); g.arc(60+i*70,122,9,0,7); g.fill(); }
+  g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = '31px sans-serif';
+  let y = 190;
+  for (const line of XMAS_LOG) { g.fillStyle = '#7fe08a'; g.fillText('*',50,y); g.fillStyle = '#ffffff'; g.fillText(line,85,y,880); y += 66; }
+  p.tex.needsUpdate = true;
+  p.m.position.set(-46,6.35,-58.72); world2.add(p.m);
 }
 
 // skip drawing moving props that are far away, and switch off unused flashlights
@@ -3148,7 +3175,7 @@ for (let i=0;i<=16;i++) lit(new THREE.SphereGeometry(0.07,6,4), [0xff6fb5,0xffd5
 const discoBall = lit(new THREE.IcosahedronGeometry(0.4,0), 0xdfe8ff, -51,F+2.9,-52);
 sign('HANGOUT', 2, 0.4, -51,F+2.6,-59.2);
 let music = false, noteTime = 0, noteAt = 0, jukeTouched = false;
-const TUNE = [262,330,392,330,294,349,440,349,262,330,392,523,440,392,330,294];
+const TUNE = [330,330,330,330,330,330,330,392,262,294,330,349,349,349,349,349,330,330,330,330,294,294,330,294,392];   // jingle bells
 function note(freq, len, loud){
   if (!audio || mods['Mute'] || !volume) return;
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
@@ -3188,7 +3215,7 @@ function sprinkle(count, geo, color, height){
   }
   decor.add(m);
 }
-sprinkle(500, new THREE.ConeGeometry(0.07,0.3,4), 0x3f8f3f, 0.13);
+sprinkle(500, new THREE.ConeGeometry(0.07,0.3,4), 0xcfe0ee, 0.13);
 sprinkle(90, new THREE.IcosahedronGeometry(0.08,0), 0xff6fb5, 0.22);
 sprinkle(71, new THREE.IcosahedronGeometry(0.07,0), 0xffe066, 0.2);
 const butterflies = Array.from({length:8}, (_,i) => { const g = new THREE.Group(); world2.add(g);
@@ -3206,7 +3233,7 @@ function updateNew(dt){
   if (jt && !jukeTouched) { music = !music; clickSound(); if (music) quest('dance'); }
   jukeTouched = jt;
   const upstairs = head.distanceTo(juke.position) < 20 && head.y > 7;
-  if (music && upstairs && (noteTime -= dt) <= 0) { noteTime = 0.34; note(TUNE[noteAt%16], 0.45, 0.07); if (noteAt%4 === 0) note(TUNE[noteAt%16]/4, 0.8, 0.08); noteAt++; }
+  if (music && upstairs && (noteTime -= dt) <= 0) { noteTime = 0.34; note(TUNE[noteAt%TUNE.length], 0.45, 0.07); if (noteAt%4 === 0) note(TUNE[noteAt%TUNE.length]/4, 0.8, 0.08); noteAt++; }
   juke.material.color.setHSL(music ? (now*0.6)%1 : 0.13, 0.9, 0.6);
   discoBall.rotation.y = now*(music ? 2 : 0.3);
   if (head.distanceTo(tv.m.position) < 14 && (tvTime -= dt) <= 0) { tvTime = 0.15; drawTv(now); }
@@ -3276,7 +3303,7 @@ function updateMods2(dt){
   jumpHeld = a;
 }
 // ---- lake water: waves, glints, foam at the shore, and real swimming ----
-const WY = -0.3;
+const WY = -0.3, LAKE_FROZEN = true;
 const waterMat = new THREE.ShaderMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide, uniforms:{
   t:{value:0}, fogColor:{value:new THREE.Color(0xf2b28c)}, fogNear:{value:45}, fogFar:{value:170}, sky:{value:new THREE.Color(0xf2b28c)}, center:{value:new THREE.Vector2(LAKE.x, LAKE.z)}},
   vertexShader:`uniform float t; varying vec3 wp;
@@ -3326,7 +3353,7 @@ function updateWater(dt){
   waterMat.uniforms.t.value = now;
   waterMat.uniforms.fogColor.value.copy(scene.fog.color); waterMat.uniforms.sky.value.copy(scene.background);
   waterMat.uniforms.fogNear.value = scene.fog.near; waterMat.uniforms.fogFar.value = scene.fog.far;
-  water.visible = Math.hypot(head.x-LAKE.x, head.z-LAKE.z) < 330 && head.y > -9;
+  water.visible = !LAKE_FROZEN && Math.hypot(head.x-LAKE.x, head.z-LAKE.z) < 330 && head.y > -9;
   for (const m of rippleRings) {
     if (m.userData.t >= 1) { m.position.y = -50; continue; }
     m.userData.t += dt*0.7; const k = m.userData.t; m.scale.setScalar(0.1+k*m.userData.size); m.position.y = WY+0.03;
@@ -3362,8 +3389,16 @@ function updateWater(dt){
   splashWait -= dt;
   if (stroke > 0.05 && splashWait <= 0) { splashWait = 0.35; ripple(body.x+(Math.random()-0.5)*0.6, body.z+(Math.random()-0.5)*0.6, 1.2); thud(300+Math.random()*200, 1500, 0.12, mods['Mute'] ? 0 : 0.06, 0.9); }
 }
+// keeps everyone under the horror roofs, whatever mod or jump they use
+let capY = 0;
+function capHorror(){
+  const h = camera.getWorldPosition(new THREE.Vector3());
+  const inside = (h.x > 4.6 && h.x < 110.5 && h.z > 129.5 && h.z < 198.5) || LEVELS.some(l => h.x > l.x0 && h.x < l.x1 && h.z > l.z0 && h.z < l.z1) || inTunnel(new THREE.Vector3(h.x,-6,h.z));
+  if (inside && capY < -3.3 && h.y > -3.2 && h.y-capY < 1.5) { rig.position.y -= h.y+3.2; velocity.y = Math.min(velocity.y, 0); h.y = -3.2; }
+  capY = h.y;
+}
 function updateBeasts(dt){
-  updateMods2(dt); updateWater(dt);
+  updateMods2(dt); updateWater(dt); capHorror();
   const head = camera.getWorldPosition(new THREE.Vector3());
   for (const b of beasts) {
     const u = b.g.userData;
@@ -3380,6 +3415,204 @@ function updateBeasts(dt){
   }
 }
 sign('BLASTERS: stronger monsters need more shots', 4.6, 0.4, -31.6,2.4,-26);
+
+const XT=[[-13.4, -97.0], [6.0, -104.4], [-1.3, -104.9], [36.4, -19.8], [15.3, -28.5], [-109.5, 144.4], [-99.5, 150.6], [-13.0, 2.2], [2.5, 13.7], [-13.5, 173.2], [-12.4, 185.2], [-59.3, -54.2], [-71.7, -51.3], [-35.2, -55.2], [-0.1, -156.4], [-8.2, -168.9], [593.6, -610.9], [617.1, -606.0], [602.2, -609.0], [-604.6, -489.3], [-610.0, -492.0], [559.2, 538.8], [540.0, 554.0], [-556.2, 600.5], [-544.9, 608.5], [-14.0, -68.6], [-11.1, -62.3], [-13.1, -77.5], [92.3, -7.8], [76.3, -8.5], [-80.7, 1.1], [-97.6, 5.4], [1.2, 87.1], [8.1, 84.3], [288.9, -291.2], [288.4, -306.2], [305.7, 307.7], [300.5, 308.0], [-307.7, 306.1], [-303.7, 294.9], [-291.2, -289.8], [-301.9, -308.9]], XS=[[14.8, -81.3], [-12.0, -81.6], [35.0, -40.1], [38.5, -33.1], [-88.3, 139.6], [-103.2, 148.5], [1.8, -13.2], [10.8, -9.9], [-9.1, 182.1], [-11.6, 178.9], [-31.2, -48.4], [-61.4, -62.7], [-1.3, -152.3], [3.3, -159.9], [612.6, -596.1], [609.9, -605.7], [-613.1, -505.5], [-588.4, -503.5], [549.3, 560.0], [537.5, 547.8], [-545.0, 596.4], [-541.2, 592.4], [6.8, -55.8], [-5.2, -95.7], [85.0, -7.3], [83.2, -18.4], [-92.3, 10.3], [-94.3, -8.8], [7.7, 98.9], [-10.8, 100.1], [304.8, -313.7], [307.9, -299.4], [290.8, 300.0], [289.1, 310.2], [-298.1, 290.5], [-286.8, 298.1], [-306.4, -295.2], [-309.7, -295.9]], XP=[[-3.9, -63.4], [24.6, -21.2], [-106.7, 123.9], [-0.2, 165.0], [-54.6, -60.9], [-8.4, -155.9], [589.0, -617.8], [-603.5, -509.4], [544.8, 557.5], [-549.2, 591.4], [13.4, -57.6], [94.7, -0.6], [-91.1, 5.4], [-3.9, 89.6], [285.4, -299.0], [299.2, 289.2], [-293.6, 304.2], [-289.6, -299.4]], XG=[[1.1, -95.0], [19.3, -30.7], [-98.2, 124.9], [6.2, -8.2], [-8.0, 179.4], [-40.3, -46.9], [-12.0, -169.5], [582.3, -609.4], [-607.7, -500.8], [543.0, 547.4], [-556.3, 587.0], [12.1, -68.4], [99.9, -21.7], [-88.9, -6.3], [-7.0, 102.2], [311.9, -297.8], [296.5, 307.8], [-304.3, 286.2], [-298.4, -292.1]], XC=[[-7.9, -91.2], [20.3, -83.8], [27.9, -37.7], [38.6, -26.6], [-91.2, 145.1], [-95.2, 132.3], [-11.6, -6.5], [-3.7, 5.0], [12.7, 174.5], [4.6, 174.5], [-55.9, -33.1], [-62.9, -48.4], [2.9, -154.9], [-1.6, -179.5], [593.7, -589.9], [607.2, -607.8], [-609.6, -488.6], [-600.7, -513.1], [548.9, 543.1], [552.6, 541.7], [-544.1, 588.8], [-545.1, 612.9], [-19.3, -66.7], [17.4, -80.3], [97.1, -10.4], [95.5, -16.8], [-97.1, 14.7], [-95.9, -12.9], [4.2, 100.2], [14.2, 98.2], [297.8, -287.9], [293.6, -298.5], [291.0, 306.7], [303.6, 293.6], [-294.2, 292.9], [-292.3, 310.9], [-307.5, -291.1], [-307.0, -308.8]], GIANT=[24.0, 1.0], SLEIGH=[32.2, 3.2];
+
+// ======== v43: Christmas ========
+const xmasGroup = new THREE.Group(); world2.add(xmasGroup);          // blinking lights
+const BULBS = [0xff3b3b,0x3bff6a,0xffe03b,0x3bb5ff];
+const bulbMats = BULBS.map(c => new THREE.MeshBasicMaterial({color:c})), bulbGeo = new THREE.SphereGeometry(0.075,6,4);
+function bulb(x,y,z,i){ const m = new THREE.Mesh(bulbGeo, bulbMats[i%4]); m.position.set(x,y,z); xmasGroup.add(m); }
+const deco = (geo,color,x,y,z) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color})); m.position.set(x,y,z); scene.add(m); return m; };
+const ORN = [0xd63c3c,0xffd54a,0x3b8fff,0xff7ac8,0xffffff];
+function xmasTree(x,z,s,y0=0,blink=false){
+  deco(new THREE.CylinderGeometry(0.16*s,0.22*s,0.9*s,8),0x6b4423, x,y0+0.45*s,z);
+  for (let k=0;k<4;k++) {
+    const r = (1.55-k*0.34)*s, base = (0.7+k*0.85)*s;
+    deco(new THREE.ConeGeometry(r,1.5*s,12), k%2 ? 0x2a8f4a : 0x1f7a3f, x,y0+base+0.75*s,z);
+    deco(new THREE.ConeGeometry(r*0.55,0.55*s,12), 0xffffff, x,y0+base+1.35*s,z);
+    for (let j=0;j<(blink ? 10 : 2);j++) {
+      const a = j*2.4+k, rr = r*0.62, y = y0+base+0.55*s+(j%3)*0.12*s;
+      if (blink) bulb(x+Math.cos(a)*rr, y, z+Math.sin(a)*rr, j+k); else deco(new THREE.SphereGeometry(0.09*s,6,5), ORN[(j+k)%5], x+Math.cos(a)*rr, y, z+Math.sin(a)*rr);
+    }
+  }
+  lit(new THREE.OctahedronGeometry(0.22*s), 0xffd54a, x,y0+4.85*s,z, scene);
+}
+function presents(x,z,n,r,y0=0){
+  for (let i=0;i<n;i++) {
+    const a = i*2.1+x, d = r*(0.7+(i%3)*0.2), px = x+Math.cos(a)*d, pz = z+Math.sin(a)*d, w = 0.35+(i%3)*0.15, c = [0xd63c3c,0x3b8fff,0x2fa95a,0xff7ac8][i%4];
+    deco(new THREE.BoxGeometry(w,w*0.85,w),c, px,y0+w*0.43,pz); deco(new THREE.BoxGeometry(w*0.18,w*0.88,w*1.02),0xffd54a, px,y0+w*0.43,pz);
+  }
+}
+function snowman(x,z){
+  deco(new THREE.SphereGeometry(0.5,10,8),0xffffff, x,0.45,z); deco(new THREE.SphereGeometry(0.38,10,8),0xffffff, x,1.15,z); deco(new THREE.SphereGeometry(0.27,10,8),0xffffff, x,1.68,z);
+  for (const e of [-0.09,0.09]) deco(new THREE.SphereGeometry(0.035,6,4),0x111111, x+e,1.74,z+0.24);
+  deco(new THREE.ConeGeometry(0.045,0.3,6),0xff8c1a, x,1.67,z+0.33).rotation.x = Math.PI/2;
+  deco(new THREE.CylinderGeometry(0.17,0.17,0.04,10),0x111111, x,1.94,z); deco(new THREE.CylinderGeometry(0.12,0.12,0.2,10),0x111111, x,2.05,z);
+  deco(new THREE.TorusGeometry(0.25,0.05,6,12),0xd63c3c, x,1.45,z).rotation.x = Math.PI/2;
+  for (let i=0;i<3;i++) deco(new THREE.SphereGeometry(0.035,6,4),0x111111, x,1.2-i*0.17,z+0.37-i*0.02);
+  for (const e of [-1,1]) deco(new THREE.CylinderGeometry(0.02,0.02,0.6,5),0x6b4423, x+e*0.5,1.3,z).rotation.z = e*1.0;
+}
+function cane(x,z,h,y0=0){
+  const n = Math.round(h/0.3);
+  for (let k=0;k<n;k++) deco(new THREE.CylinderGeometry(0.06,0.06,0.3,8), k%2 ? 0xffffff : 0xd63c3c, x,y0+0.15+k*0.3,z);
+  deco(new THREE.TorusGeometry(0.2,0.06,6,10,Math.PI), 0xd63c3c, x+0.2,y0+n*0.3,z);
+}
+function lightString(ax,ay,az,bx,by,bz,n,sag){
+  for (let i=0;i<=n;i++) { const t = i/n; bulb(ax+(bx-ax)*t, ay+(by-ay)*t-Math.sin(t*Math.PI)*sag, az+(bz-az)*t, i); }
+}
+function lightRing(cx,y,cz,r,n){ for (let i=0;i<n;i++) bulb(cx+Math.cos(i/n*6.283)*r, y, cz+Math.sin(i/n*6.283)*r, i); }
+for (const [x,z] of XT) xmasTree(x,z,0.9+((x*7+z*3)%5)*0.06);
+for (const [x,z] of XT) presents(x,z,3,1.5);
+for (const [x,z] of XS) snowman(x,z);
+for (const [x,z] of XC) { cane(x,z,1.5); cane(x+0.7,z+0.3,1.2); cane(x-0.6,z+0.5,1.8); }
+for (const [x,z] of XP) { cane(x-2.5,z,3.6); cane(x+2.5,z,3.6); lightString(x-2.5,3.7,z,x+2.5,3.7,z,9,0.7); }
+// the giant plaza tree
+xmasTree(GIANT[0],GIANT[1],3.2,0,false);
+for (let j=0;j<70;j++) { const t = j/70, a = t*22, r = (1.55*(1-t)+0.2)*3.2*0.82, y = (0.75+t*3.6)*3.2; bulb(GIANT[0]+Math.cos(a)*r, y, GIANT[1]+Math.sin(a)*r, j); }
+presents(GIANT[0],GIANT[1],10,7.8);
+sign('MERRY CHRISTMAS!', 6,1.2, GIANT[0],19.2,GIANT[1]);
+// sleigh and reindeer
+{
+  const [x,z] = SLEIGH;
+  deco(new THREE.BoxGeometry(2.6,0.7,1.3),0xc62828, x,0.75,z); deco(new THREE.BoxGeometry(0.4,1.2,1.3),0xc62828, x-1.3,1.0,z); deco(new THREE.BoxGeometry(2.8,0.1,0.14),0xffd54a, x,0.12,z-0.55); deco(new THREE.BoxGeometry(2.8,0.1,0.14),0xffd54a, x,0.12,z+0.55);
+  for (const o of [-0.8,0.8]) deco(new THREE.BoxGeometry(0.1,0.5,0.1),0xffd54a, x+o,0.4,z-0.55), deco(new THREE.BoxGeometry(0.1,0.5,0.1),0xffd54a, x+o,0.4,z+0.55);
+  presents(x,z,5,0.4,1.1);
+  for (const [k,dz] of [[0,-0.55],[1,0.55]]) {
+    const rx = x+3.6+k*0.01, rz = z+dz;
+    deco(new THREE.BoxGeometry(1.2,0.6,0.5),0x8d5a2b, rx,1.0,rz); deco(new THREE.BoxGeometry(0.3,0.5,0.3),0x8d5a2b, rx+0.75,1.45,rz);
+    for (const lx of [-0.45,0.45]) for (const lz of [-0.15,0.15]) deco(new THREE.BoxGeometry(0.1,0.8,0.1),0x6b4423, rx+lx,0.4,rz+lz);
+    lit(new THREE.SphereGeometry(0.07,6,5), k ? 0xff2222 : 0xffe03b, rx+0.93,1.4,rz, scene);
+    for (const o of [-0.1,0.1]) { deco(new THREE.BoxGeometry(0.03,0.4,0.03),0x6b4423, rx+0.75,1.85,rz+o).rotation.z = 0.3; }
+    deco(new THREE.CylinderGeometry(0.012,0.012,1.2,4),0xffd54a, x+1.9,0.9,rz).rotation.z = Math.PI/2;
+  }
+}
+// treehouse: tree upstairs, wreaths and lights outside
+xmasTree(-44.5,-57,0.55,F,true); presents(-44.5,-57,5,0.9,F);
+for (const x of [-54.5,-47.5]) { deco(new THREE.TorusGeometry(0.4,0.1,8,16),0x1f7a3f, x,5.8,-44.9); deco(new THREE.SphereGeometry(0.1,6,5),0xd63c3c, x,5.4,-44.85); }
+lightString(-59,7.7,-44.8,-43,7.7,-44.8,18,0.5);
+lightString(-59,11,-44.4,-43,11,-44.4,18,0.5);
+lightRing(600,34.4,-600,3.2,16); lightRing(520,11.3,520,7.3,20); lightRing(300,11.5,-300,4.8,14); lightRing(300,18.6,300,7.6,18); lightRing(-600,2.2,-500,3.6,12);
+// ice over the lake
+block(LAKE.x,-0.55,LAKE.z, 140,1,140, 0xbfe9ff);
+for (let i=0;i<26;i++) { const a = i*2.4, r = 24+(i%9)*5; lit(new THREE.BoxGeometry(2.5+(i%4)*1.5,0.02,0.12), 0xf4fbff, LAKE.x+Math.cos(a)*r, -0.04, LAKE.z+Math.sin(a)*r, scene).rotation.y = i*1.3; }
+for (let i=0;i<18;i++) { const a = i*1.9+0.5, r = 26+(i%7)*6; const m = lit(new THREE.CylinderGeometry(1.5+(i%3),1.5+(i%3),0.03,12), 0xffffff, LAKE.x+Math.cos(a)*r, -0.03, LAKE.z+Math.sin(a)*r, scene); m.scale.z = 0.6; }
+// falling snow
+const SNOWN = 650, snowPos = new Float32Array(SNOWN*3), snowGeo = new THREE.BufferGeometry();
+for (let i=0;i<SNOWN;i++) { snowPos[i*3] = (Math.random()-0.5)*28; snowPos[i*3+1] = Math.random()*8; snowPos[i*3+2] = (Math.random()-0.5)*28; }
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos,3));
+const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff, size:0.07}));
+snowPts.frustumCulled = false; scene.add(snowPts);
+// hidden presents
+QUESTS.push({id:'gift', text:'Find 8 hidden presents', need:8, pay:80});
+const gifts = XG.map(([x,z],i) => {
+  const g = new THREE.Group(); world2.add(g);
+  const c = [0xd63c3c,0x3b8fff,0x2fa95a,0xff7ac8][i%4];
+  lit(new THREE.BoxGeometry(0.4,0.34,0.4), c, 0,0.17,0, g); lit(new THREE.BoxGeometry(0.07,0.36,0.42), 0xffd54a, 0,0.17,0, g); lit(new THREE.BoxGeometry(0.42,0.07,0.07), 0xffd54a, 0,0.36,0, g);
+  lit(new THREE.OctahedronGeometry(0.07), 0xffffff, 0,0.65,0, g);
+  g.position.set(x+0.8,0,z+0.8); g.userData.got = false; return g;
+});
+drawQuests();
+let xmasWait = 0, chase = 0;
+function updateXmas(dt){
+  const now = performance.now()/1000, head = camera.getWorldPosition(new THREE.Vector3());
+  const k = Math.floor(now*2.5)%4;
+  if (k !== chase) { chase = k; bulbMats.forEach((m,i) => m.color.setHex(BULBS[(i+k)%4])); }
+  if ((xmasWait -= dt) <= 0) { xmasWait = 0.5; for (const b of xmasGroup.children) b.visible = Math.abs(b.position.x-head.x) < 70 && Math.abs(b.position.z-head.z) < 70; }
+  snowPts.visible = head.y > -2;
+  if (snowPts.visible) {
+    for (let i=0;i<SNOWN;i++) {
+      const o = i*3;
+      snowPos[o+1] -= (0.9+(i%7)*0.15)*dt; snowPos[o] += Math.sin(now*0.7+i)*0.25*dt;
+      if (snowPos[o+1] < head.y-3 || Math.abs(snowPos[o]-head.x) > 14 || Math.abs(snowPos[o+2]-head.z) > 14) { snowPos[o] = head.x+(Math.random()-0.5)*28; snowPos[o+2] = head.z+(Math.random()-0.5)*28; snowPos[o+1] = head.y+Math.random()*6-0.5; }
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+  }
+  const playing = renderer.xr.isPresenting && sized;
+  for (const g of gifts) {
+    if (g.userData.got || !g.visible) continue;
+    g.rotation.y = now; g.children[3].position.y = 0.65+Math.sin(now*3)*0.08;
+    if (playing && Math.abs(g.position.x-head.x) < 6 && Math.abs(g.position.z-head.z) < 6 && touching(new THREE.Vector3(g.position.x,g.position.y+0.25,g.position.z),0.5)) {
+      g.userData.got = true; g.visible = false; earn(15); quest('gift'); announce('Found a present! +15', 2);
+    }
+  }
+}
+
+// ======== v43: vc chat (proximity, through the same connection service as the game) ========
+const vc = {ctx:null, silent:null, mic:null, track:null, muted:false, call:null, el:null, nodes:[], analyser:null, panner:null, buf:null, level:0, askedAt:0};
+function voiceCtx(){
+  if (!vc.ctx) { try { vc.ctx = new (window.AudioContext || window.webkitAudioContext)(); vc.silent = vc.ctx.createMediaStreamDestination().stream; } catch {} }
+  vc.ctx?.resume?.();
+  return vc.ctx;
+}
+for (const ev of ['pointerdown','click','keydown']) addEventListener(ev, () => voiceCtx(), {passive:true});
+function voiceLabel(){ return !vc.mic ? 'Off (tap to turn on)' : vc.muted ? 'Mic Muted' : 'Mic Live'; }
+const micBtn = document.createElement('button');
+micBtn.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:20;padding:12px 16px;font:bold 16px sans-serif;border:0;border-radius:14px;background:#ffd54a;color:#241438';
+document.body.append(micBtn);
+function voiceUI(){
+  micBtn.textContent = '\u{1F3A4} Voice chat: ' + voiceLabel();
+  micBtn.style.background = vc.mic && !vc.muted ? '#6ee69a' : '#ffd54a';
+  if (screen === 'settings' && sys.visible) show('settings');
+}
+micBtn.onclick = () => voiceToggle();
+async function voiceToggle(){
+  voiceCtx();
+  if (!vc.mic) {
+    try { vc.mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); }
+    catch { announce('Mic blocked. Allow it in browser settings', 4); micBtn.textContent = '\u{1F3A4} Mic blocked, allow it in site settings'; return; }
+    vc.track = vc.mic.getAudioTracks()[0]; vc.muted = false; pushTrack();
+  } else { vc.muted = !vc.muted; vc.track.enabled = !vc.muted; }
+  clickSound(); voiceUI();
+}
+function pushTrack(){
+  const pc = vc.call?.peerConnection;
+  if (!pc || !vc.track) return;
+  for (const sd of pc.getSenders()) if (!sd.track || sd.track.kind === 'audio') sd.replaceTrack(vc.track).catch(() => {});
+}
+function callFriend(){
+  if (!net.peer || !net.conn?.open || vc.call || !voiceCtx() || !vc.silent) return;
+  attachCall(net.peer.call(net.conn.peer, vc.silent));
+}
+function attachCall(call){
+  if (vc.call && vc.call !== call) { try { vc.call.close(); } catch {} }
+  vc.call = call;
+  call.on('stream', stream => { if (vc.call === call) { playRemote(stream); pushTrack(); } });
+  call.on('close', () => { if (vc.call === call) stopRemote(); });
+  call.on('error', () => { if (vc.call === call) stopRemote(); });
+}
+function playRemote(stream){
+  clearNodes();
+  const ctx = voiceCtx(); if (!ctx) return;
+  vc.el = new Audio(); vc.el.srcObject = stream; vc.el.muted = true; vc.el.play?.().catch(() => {});   // needed so the audio flows
+  const src = ctx.createMediaStreamSource(stream), gain = ctx.createGain(), pan = ctx.createPanner(), an = ctx.createAnalyser();
+  gain.gain.value = 1.6; an.fftSize = 256;
+  pan.panningModel = 'HRTF'; pan.distanceModel = 'linear'; pan.refDistance = 3; pan.maxDistance = 100; pan.rolloffFactor = 1;
+  src.connect(an); src.connect(gain); gain.connect(pan); pan.connect(ctx.destination);
+  vc.nodes = [src,gain,pan,an]; vc.analyser = an; vc.panner = pan; vc.buf = new Uint8Array(an.fftSize);
+}
+function clearNodes(){ for (const n of vc.nodes) { try { n.disconnect(); } catch {} } vc.nodes = []; vc.analyser = vc.panner = null; if (vc.el) { vc.el.srcObject = null; vc.el = null; } vc.level = 0; }
+function stopRemote(){ clearNodes(); const c = vc.call; vc.call = null; try { c?.close(); } catch {} }
+const voiceDot = lit(new THREE.SphereGeometry(0.05,8,6), 0x6ee69a, 0,-50,0); voiceDot.visible = false;
+let micHeld = false;
+function updateVoice(){
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  const mp = pad('right'), clicked = !!mp?.buttons[3]?.pressed;
+  if (clicked && !micHeld && vc.mic) { vc.muted = !vc.muted; vc.track.enabled = !vc.muted; clickSound(); announce(vc.muted ? 'Mic muted' : 'Mic live', 1.5); voiceUI(); }
+  micHeld = clicked;
+  if (!vc.panner || !vc.ctx) { voiceDot.visible = false; return; }
+  const L = vc.ctx.listener, f = camera.getWorldDirection(new THREE.Vector3());
+  if (L.positionX) { L.positionX.value = head.x; L.positionY.value = head.y; L.positionZ.value = head.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
+  else { L.setPosition(head.x,head.y,head.z); L.setOrientation(f.x,f.y,f.z,0,1,0); }
+  const p = friendState?.head;
+  if (p) { const P = vc.panner; if (P.positionX) { P.positionX.value = p[0]; P.positionY.value = p[1]; P.positionZ.value = p[2]; } else P.setPosition(p[0],p[1],p[2]); }
+  vc.analyser.getByteTimeDomainData(vc.buf);
+  let sum = 0; for (const v of vc.buf) sum += (v-128)*(v-128);
+  vc.level += (Math.sqrt(sum/vc.buf.length)/128 - vc.level)*0.3;
+  voiceDot.visible = !!p && vc.level > 0.02;
+  if (voiceDot.visible) voiceDot.position.set(p[0], p[1]+0.62, p[2]);
+}
+voiceUI();
 
 const chunks = [];
 let chunkWait = 0;
@@ -3545,6 +3778,8 @@ renderer.setAnimationLoop(() => {
   updateGuns(dt);
   updateNew(dt);
   updateBeasts(dt);
+  updateXmas(dt);
+  updateVoice();
   const done = Math.min(1, introTime/3.5);
   fill.scale.x = Math.max(0.01, done); fill.position.x = -(1-done)/2;
   cullChunks();
