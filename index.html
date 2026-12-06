@@ -1776,8 +1776,8 @@ function updateDread(dt){
 
 // ---- cosmetics ----
 const COSMETICS = {Hat:['None','Top Hat','Crown','Party Hat','Halo','Wizard Hat','Cowboy Hat','Horn Helmet','Propeller Cap','Pirate Hat','Chef Hat','Flower Crown','Headphones','Cat Ears','Santa Hat','Elf Hat','Antlers','Snowflake Crown'],
-  Face:['None','Shades','Clown Nose','Mustache','Round Glasses','Eye Patch','Heart Glasses','Rudolph Nose','Santa Beard'], Neck:['None','Bow Tie','Scarf','Gold Chain','Medal','Flower Lei','Christmas Scarf','Jingle Bells'], Back:['None','Cape','Backpack','Angel Wings','Jet Pack','Royal Cape','Butterfly Wings','Turtle Shell','Present Pack','Candy Wings','Snow Cape']};
-const PRICES = {'Wizard Hat':60,'Cowboy Hat':40,'Horn Helmet':80,'Propeller Cap':50,'Mustache':25,'Round Glasses':30,'Gold Chain':100,'Angel Wings':150,'Jet Pack':120,'Royal Cape':200,'Pirate Hat':70,'Chef Hat':45,'Flower Crown':55,'Headphones':65,'Cat Ears':50,'Eye Patch':20,'Heart Glasses':45,'Medal':60,'Flower Lei':40,'Butterfly Wings':170,'Turtle Shell':90,'Santa Hat':40,'Elf Hat':35,'Antlers':55,'Snowflake Crown':90,'Rudolph Nose':25,'Santa Beard':45,'Christmas Scarf':40,'Jingle Bells':30,'Present Pack':70,'Candy Wings':150,'Snow Cape':120};
+  Face:['None','Shades','Clown Nose','Mustache','Round Glasses','Eye Patch','Heart Glasses','Rudolph Nose','Santa Beard','Dog Bone'], Neck:['None','Bow Tie','Scarf','Gold Chain','Medal','Flower Lei','Christmas Scarf','Jingle Bells'], Back:['None','Cape','Backpack','Angel Wings','Jet Pack','Royal Cape','Butterfly Wings','Turtle Shell','Present Pack','Candy Wings','Snow Cape']};
+const PRICES = {'Wizard Hat':60,'Cowboy Hat':40,'Horn Helmet':80,'Propeller Cap':50,'Mustache':25,'Round Glasses':30,'Gold Chain':100,'Angel Wings':150,'Jet Pack':120,'Royal Cape':200,'Pirate Hat':70,'Chef Hat':45,'Flower Crown':55,'Headphones':65,'Cat Ears':50,'Eye Patch':20,'Heart Glasses':45,'Medal':60,'Flower Lei':40,'Butterfly Wings':170,'Turtle Shell':90,'Santa Hat':40,'Elf Hat':35,'Antlers':55,'Snowflake Crown':90,'Rudolph Nose':25,'Santa Beard':45,'Christmas Scarf':40,'Jingle Bells':30,'Present Pack':70,'Candy Wings':150,'Snow Cape':120,'Dog Bone':30};
 const bank = {coins:50, owned:[]};
 try { const old = JSON.parse(localStorage.getItem('monkeyBank')); if (old) { bank.coins = +old.coins || 0; bank.owned = [...old.owned]; } } catch {}
 function saveBank(){ try { localStorage.setItem('monkeyBank', JSON.stringify(bank)); } catch {} }
@@ -1803,6 +1803,7 @@ function cosmetic(name){
   if (name === 'Elf Hat') { add(new THREE.ConeGeometry(0.09,0.36,14),0x2f9e4f, 0.02,0.3,0).rotation.z = -0.3; add(new THREE.TorusGeometry(0.09,0.028,8,18),0xd63c3c, 0,0.14,0).rotation.x = Math.PI/2; ballAt(0.035,0xffd54a, 0.1,0.47,0); }
   if (name === 'Antlers') for (const x of [-1,1]) { add(new THREE.BoxGeometry(0.016,0.2,0.016),0x8d5a2b, x*0.09,0.22,0).rotation.z = -x*0.35; add(new THREE.BoxGeometry(0.013,0.09,0.013),0x8d5a2b, x*0.13,0.27,0).rotation.z = -x*0.9; add(new THREE.BoxGeometry(0.013,0.07,0.013),0x8d5a2b, x*0.12,0.2,0).rotation.z = -x*0.9; }
   if (name === 'Snowflake Crown') { add(new THREE.CylinderGeometry(0.1,0.1,0.04,16,1,true),0xcfeeff, 0,0.17,0); for (let i=0;i<6;i++) { add(new THREE.BoxGeometry(0.014,0.1,0.014),0xffffff, Math.cos(i*1.047)*0.1,0.25,Math.sin(i*1.047)*0.1); ballAt(0.016,0x9fe8ff, Math.cos(i*1.047)*0.1,0.31,Math.sin(i*1.047)*0.1); } }
+  if (name === 'Dog Bone') { add(new THREE.CylinderGeometry(0.011,0.011,0.13,8),0xf5efdc, 0,-0.088,-0.208).rotation.z = Math.PI/2; for (const x of [-1,1]) for (const y of [-0.011,0.011]) ballAt(0.017,0xf5efdc, x*0.068,-0.088+y,-0.208); }
   if (name === 'Rudolph Nose') ballAt(0.04,0xff1f1f, 0,-0.04,-0.225);
   if (name === 'Santa Beard') { ballAt(0.1,0xffffff, 0,-0.1,-0.17).scale.set(1.1,1.2,0.7); for (const x of [-0.04,0.04]) ballAt(0.04,0xffffff, x,-0.045,-0.21); }
   if (name === 'Christmas Scarf') { add(new THREE.TorusGeometry(0.11,0.032,8,20),0xc62828, 0,0.15,0).rotation.x = Math.PI/2; add(new THREE.BoxGeometry(0.06,0.17,0.02),0x2e7d32, 0.06,0.05,-0.15); add(new THREE.BoxGeometry(0.062,0.025,0.022),0xffffff, 0.06,0.06,-0.15); add(new THREE.BoxGeometry(0.062,0.025,0.022),0xffffff, 0.06,0.01,-0.15); }
@@ -1882,7 +1883,7 @@ for (let i=0;i<8;i++) { const a = i/8*Math.PI*2 + 0.39; block(Math.cos(a)*12.5, 
 sign('MONKEY SHOP', 4, 0.8, 0,4.6,-11, 0);
 const coinSign = sign('Coins: '+bank.coins, 1.8, 0.4, 0,2.2,-5, 0);
 sign('Touch an item to buy or wear it', 3, 0.35, 0,1.75,-5, 0, '#ffffff');
-const STANDS = [[2.7, -7.5], [8.0, -0.3], [6.8, 4.3], [3.2, 7.3], [-1.5, 7.9], [-5.7, 5.6], [-5.5, -6.9], [-1.3, -8.7], [6.9, -5.5], [8.1, -3.5], [-7.6, -5.8], [-4.0, -8.7], [9.5, 1.6], [1.8, 9.4], [-4.9, 8.3], [-8.2, 5.1], [0.3, -10.4], [2.6, -10.1], [10.2, -2.0], [7.1, -8.7], [8.8, -7.0], [-11.2, 0.5], [-11.0, -1.8], [-3.2, -11.6], [7.4, 9.4], [3.2, 11.6], [-9.4, 7.4], [-11.6, 3.2], [0.3, -12.8], [12.7, 1.5], [11.3, 6.0], [-11.3, -6.0], [-10.0, -8.0], [-8.4, -9.7], [-6.5, -11.0], [10.0, -9.2], [11.4, -7.4], [13.1, 3.7], [9.6, 9.6], [1.4, 13.5], [-3.2, 13.2], [-13.5, 2.0]];
+const STANDS = [[2.7, -7.5], [8.0, -0.3], [6.8, 4.3], [3.2, 7.3], [-1.5, 7.9], [-5.7, 5.6], [-5.5, -6.9], [-1.3, -8.7], [6.9, -5.5], [8.1, -3.5], [-7.6, -5.8], [-4.0, -8.7], [9.5, 1.6], [1.8, 9.4], [-4.9, 8.3], [-8.2, 5.1], [0.3, -10.4], [2.6, -10.1], [10.2, -2.0], [-10.4, -0.3], [7.1, -8.7], [8.8, -7.0], [-3.2, -11.6], [7.4, 9.4], [3.2, 11.6], [-9.4, 7.4], [-11.6, 3.2], [0.3, -12.8], [2.6, -12.5], [12.7, 1.5], [11.3, 6.0], [-12.8, 0.9], [-11.3, -6.0], [-10.0, -8.0], [-8.4, -9.7], [-6.5, -11.0], [10.0, -9.2], [11.4, -7.4], [13.1, 3.7], [9.6, 9.6], [1.4, 13.5], [-3.2, 13.2], [13.7, -4.4], [14.4, 0.2]];
 const stands = Object.keys(PRICES).map((name,i) => {
   const [x,z] = STANDS[i] || STANDS[i%STANDS.length], face = Math.atan2(-x,-z);
   block(x,0.35,z, 0.8,0.7,0.8, 0xa0743c);
@@ -2985,7 +2986,7 @@ const DEVLOG = [
   p.m.position.set(-50,5.75,-58.72); world2.add(p.m);
 }
 {
-  const XMAS_LOG = ['snow is falling everywhere n the ground is all snowy', 'giant xmas tree at the plaza with a sleigh n reindeer', 'little trees, snowmen, candy canes n blinking lights all over the map', 'the lake is frozen now, go walk on it lol', '11 new christmas cosmetics in the shop, bigger shop too', 'find 8 hidden presents for coins (check the quest board)', 'jukebox upstairs plays jingle bells now'];
+  const XMAS_LOG = ['snow is falling everywhere n the ground is all snowy', 'giant xmas tree at the plaza with a sleigh n reindeer', 'little trees, snowmen, candy canes n blinking lights all over the map', 'the lake is frozen now, go walk on it lol', '11 new christmas cosmetics in the shop, bigger shop too, plus a tiny dog bone', 'find 8 hidden presents for coins (check the quest board)', 'jukebox upstairs plays jingle bells now'];
   const p = canvasPlane(3.4,2.3,1020,690), g = p.g;
   round(g,0,0,1020,690,36,'#b02a2a'); round(g,18,18,984,654,24,'#0f2a1a');
   g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = 'bold 54px sans-serif'; g.fillText('CHRISTMAS UPDATE',510,88);
