@@ -73,9 +73,14 @@ function block(x,y,z,w,h,d,color){
     r.position.set(x+Math.cos(i*1.57)*w*0.55, y-h/2+w*0.35, z+Math.sin(i*1.57)*w*0.55); r.rotation.set(Math.sin(i*1.57)*0.7,0,-Math.cos(i*1.57)*0.7); scene.add(r);
   }
 }
-block(-502,-0.5,0, 996,1,2000, 0xeaf2fa);       // ground, with a hole for the cave stairs
+const cutSlab = (x0,x1,z0,z1,y,h,color,hole) => {
+  const b = (a,c,d,e) => { if (c-a > 0.01 && e-d > 0.01) block((a+c)/2,y,(d+e)/2,c-a,h,e-d,color); };
+  if (!hole) return b(x0,x1,z0,z1);
+  b(x0,hole[0],z0,z1); b(hole[1],x1,z0,z1); b(hole[0],hole[1],z0,hole[2]); b(hole[0],hole[1],hole[3],z1);
+};
+cutSlab(-1000,-4,-1000,1000,-0.5,1,0xeaf2fa,[-25.5,-12.9,-127,-123]);       // ground, with holes for the cave and arena stairs
 const LAKE = {x:600, z:-600, h:70};              // swimmable lake around the lighthouse
-block(267,-0.5,0, 526,1,2000, 0xeaf2fa);
+cutSlab(4,530,-1000,1000,-0.5,1,0xeaf2fa,[12.9,25.5,-127,-123]);
 block(835,-0.5,0, 330,1,2000, 0xeaf2fa);
 block(600,-0.5,-835, 140,1,330, 0xeaf2fa);
 block(600,-0.5,235, 140,1,1530, 0xeaf2fa);
@@ -1064,7 +1069,7 @@ function say(text){
 say(LINES[0]);
 
 // ---- the cave, behind the winter land ----
-function inHole(p){ return (p.x > -4 && p.x < 4 && p.z > 182 && p.z < 196) || (Math.abs(p.x-LAKE.x) < LAKE.h && Math.abs(p.z-LAKE.z) < LAKE.h && Math.max(Math.abs(p.x-LAKE.x), Math.abs(p.z-LAKE.z)) > 20); }
+function inHole(p){ return (Math.abs(p.x) > 12.9 && Math.abs(p.x) < 25.5 && p.z > -127 && p.z < -123) || (p.x > -4 && p.x < 4 && p.z > 182 && p.z < 196) || (Math.abs(p.x-LAKE.x) < LAKE.h && Math.abs(p.z-LAKE.z) < LAKE.h && Math.max(Math.abs(p.x-LAKE.x), Math.abs(p.z-LAKE.z)) > 20); }
 {
   const R = 0x4a4452, R2 = 0x38333f;
   for (let i=0;i<18;i++) { const top = -(i+1)*0.5; block(0, (top-10)/2, 182.4+i*0.7, 8,top+10,0.72, R); }   // stairs down
@@ -1390,6 +1395,7 @@ function onData(c, m){
   else if (m.t === 'relevel' && LEVELS[m.n]) resetLevel(m.n);
   else if (m.t === 'hit') hurt(+m.d || 0);
   else if (m.t === 'shot') gotShot(m);
+  else if (m.t === 'bonk') burst(m.at);
   else if (m.t === 'kick') kicked();
   else if (m.t === 'mhit') hurtBeast(m.n, m.d);
   else if (m.t === 'tagged') { earn(20); announce('You tagged your friend! +20', 3); }
@@ -2125,12 +2131,45 @@ function updateHorror(dt){
 }
 
 // ---- castle sword arena ----
-block(0,0.05,-125, 68,0.1,70, 0xcfc6b8);
+{
+  const fl = (a,c,d,e) => block((a+c)/2,0.05,(d+e)/2,c-a,0.1,e-d,0xcfc6b8);
+  fl(-34,34,-160,-127); fl(-34,34,-123,-90);
+  for (const [a,c] of [[-34,-25.5],[-12.9,12.9],[25.5,34]]) fl(a,c,-127,-123);
+  // ---- tunnels under the arena: stairs on both sides, a hub, and two long halls with rooms at the ends ----
+  const R = 0x4a4452, R2 = 0x38333f, WD = 0x8d5a2b;
+  const room = (xa,xb,z0,z1) => { const x0 = Math.min(xa,xb), x1 = Math.max(xa,xb); block((x0+x1)/2,-9.5,(z0+z1)/2, x1-x0,1,z1-z0, R2); block((x0+x1)/2,-2.6,(z0+z1)/2, x1-x0,0.8,z1-z0, R); };
+  const wallX = (x,z0,z1,gap) => (gap ? [[z0,gap[0]],[gap[1],z1]] : [[z0,z1]]).forEach(([a,c]) => block(x,-6,(a+c)/2, 0.6,6,c-a, R));
+  const wallZ = (z,x0,x1,gap) => (gap ? [[x0,gap[0]],[gap[1],x1]] : [[x0,x1]]).forEach(([a,c]) => block((a+c)/2,-6,z, c-a,6,0.6, R));
+  for (const side of [-1,1]) {
+    for (let i=0;i<18;i++) { const top = -(i+1)*0.5; block(side*(25.5-0.7*i-0.35), (top-10)/2, -125, 0.72, top+10, 4, R); }
+    block(side*19.2,-5,-127.3, 12.6,8.2,0.6, R2); block(side*19.2,-5,-122.7, 12.6,8.2,0.6, R2);      // stairwell walls
+    room(side*12.9, side*6, -127, -123); block(side*9.45,-6,-127.3, 6.9,6,0.6, R); block(side*9.45,-6,-122.7, 6.9,6,0.6, R);
+    wallX(side*6.3,-131,-119,[-127,-123]);
+    lit(new THREE.SphereGeometry(0.2,8,6), 0xffd9a0, side*9.5,-3.5,-125, scene);
+    for (let k=0;k<4;k++) block(side*(22.5-k*3.2), 0.7, -128, 0.3,1.4,0.3, WD);          // little fence at the top of the stairs
+  }
+  room(-6,6,-131,-119); wallZ(-131.3,-6.6,6.6,[-2,2]); wallZ(-118.7,-6.6,6.6,[-2,2]);
+  for (const [x,z] of [[-3,-128],[3,-128],[-3,-122],[3,-122]]) { block(x,-6,z, 1,6,1, 0x5a5266); lit(new THREE.SphereGeometry(0.22,8,6), 0xffd9a0, x,-5.4,z, scene); }
+  lit(new THREE.TorusGeometry(2.4,0.06,6,28), 0xff6a5c, 0,-8.95,-125, scene).rotation.x = Math.PI/2;
+  for (const [dir,zA,zB,zR0,zR1] of [[-1,-131,-147,-157,-147],[1,-119,-103,-103,-93]]) {
+    const lo = Math.min(zA,zB), hi = Math.max(zA,zB);
+    room(-2,2,lo,hi); wallX(-2.3,lo,hi); wallX(2.3,lo,hi);
+    for (let z=lo+3; z<hi; z+=5) lit(new THREE.SphereGeometry(0.18,8,6), 0xffd9a0, 0,-3.5,z, scene);
+    room(-9,9,zR0,zR1); wallX(-9.3,zR0,zR1); wallX(9.3,zR0,zR1);
+    wallZ(dir < 0 ? -157.3 : -92.7, -9.6,9.6);
+    if (dir < 0) wallZ(-147.3,-9.6,9.6,[-2,2]); else wallZ(-102.7,-9.6,9.6,[-2,2]);
+    const mid = (zR0+zR1)/2;
+    for (const [x,z,w] of [[-6,mid-2,1.4],[5.5,mid+2,1.2],[-5,mid+2.5,1],[6,mid-2.2,1.6]]) block(x,-8.4,z, w,1.2,w, WD);   // crates to hide behind
+    for (const x of [-7,7]) lit(new THREE.SphereGeometry(0.2,8,6), 0xffd9a0, x,-3.5,mid, scene);
+  }
+  sign('UNDERGROUND ARENA', 3.4,0.5, -4.2,-6.2,-130.9, 0);
+  for (const side of [-1,1]) { block(side*19,0.6,-128.6, 0.2,1.2,0.2, WD); sign('TUNNELS', 1.4,0.32, side*19,1.45,-128.6, 0); }
+}
 for (const x of [-18,0,18]) for (const z of [-140,-110]) { block(x,1,z, 3,2,3, 0x888899); block(x+2.2,0.5,z, 1.4,1,1.4, 0x9a9aa6); }
 for (const side of [-1,1]) for (let row=0;row<3;row++) block(side*(28+row*2),0.5+row*0.7,-125, 2,1+row*1.4,50, 0x8d5a2b);
 sign('SWORD ARENA', 5, 0.9, 0,7.2,-89.8, 0, '#ff5566');
 sign('Duels: both walk in. Each hit: 25', 4, 0.4, 0,4.2,-89.8, 0, '#ffffff');
-const inArena = p => Math.abs(p.x) < 27 && p.z > -159 && p.z < -91 && p.y > -1 && p.y < 10;
+const inArena = p => Math.abs(p.x) < 27 && p.z > -159 && p.z < -91 && p.y > -10 && p.y < 10;
 function makeSword(){
   const g = new THREE.Group();
   lit(new THREE.BoxGeometry(0.05,0.012,0.62), 0xdfe8ff, 0,0,-0.42, g);
@@ -2887,7 +2926,7 @@ function gotShot(m){
   const from = new THREE.Vector3().fromArray(m.from), to = new THREE.Vector3().fromArray(m.to);
   tracer(from,to); voice(from, 140, 900, 0.15, 0.3, 0.8);
   const head = camera.getWorldPosition(new THREE.Vector3());
-  if (!m.d || mods['God Mode'] || safeZone(head) || duel.state === 'fight') return;
+  if (!m.d || mods['God Mode'] || safeZone(head) || duel.state === 'fight' || !inArena(head)) return;      // guns only hurt people inside the arena
   gunHp = Math.max(0, gunHp - Math.min(100, +m.d || 0)); hurtShow = 5; hp = gunHp; drawHp(); thud(90,600,0.2,mods['Mute'] ? 0 : 0.2,0.6);
   if (gunHp === 0) { gunHp = 100; hp = 100; drawHp(); warp(SPAWN.x, SPAWN.y, SPAWN.z); held = null; announce('You got tagged out!', 3); send({t:'tagged'}); }
 }
@@ -2965,7 +3004,7 @@ const fill = lit(new THREE.PlaneGeometry(1,0.05), 0x3ccf7a, 0,0,0.004, loader);
 
 // ---- devlog board in the spawn treehouse (add the newest version at the top) ----
 const DEVLOG = [
-  ['v43', ['VOICE CHAT!! tap the mic button on the page or in settings (u hear ppl better when theyre close)', 'fixed going thru the roof in the horror place', 'christmas stuff is on the board next to this one']],
+  ['v43', ['tunnels under the arena w/ stairs on both sides (pvp works down there too)', 'guns cant hurt players outside the arena anymore', 'VOICE CHAT!! tap the mic button on the page or in settings (u hear ppl better when theyre close)', 'fixed going thru the roof in the horror place', 'christmas stuff is on the board next to this one']],
   ['v42', ['lake around the lighthouse!! u can swim in it', 'swim by pushing ur hands thru the water or use the left stick', 'fixed spawning inside the lighthouse n other teleport spots', 'lake shore is a smooth slope now']],
   ['v41', ['12 new mods in the basic, beta n mod menus', 'way more stuff to see in the crystal, mushroom, stone circle n lighthouse lands', 'a few new far away spots too']],
   ['v40', ['rolling monkey is smaller n cuter', 'he rolls any way and bonks off walls']],
@@ -2996,6 +3035,16 @@ const DEVLOG = [
   for (const line of XMAS_LOG) { g.fillStyle = '#7fe08a'; g.fillText('*',50,y); g.fillStyle = '#ffffff'; g.fillText(line,85,y,880); y += 66; }
   p.tex.needsUpdate = true;
   p.m.position.set(-46,6.35,-58.72); world2.add(p.m);
+}
+{
+  const p = canvasPlane(0.72,0.72,360,360), g = p.g;
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(14,14,340,340);
+  g.fillStyle = '#fff176'; g.fillRect(6,6,340,340);
+  g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(100,0,130,26);
+  g.fillStyle = '#4a3a10'; g.textAlign = 'center'; g.font = 'bold 50px "Comic Sans MS", cursive, sans-serif';
+  ['first big','upd btw,','expect','bugs :)'].forEach((t,i) => g.fillText(t,176,110+i*68,300));
+  p.tex.needsUpdate = true;
+  p.m.position.set(-52.75,6.1,-58.68); p.m.rotation.z = 0.07; world2.add(p.m);
 }
 
 // skip drawing moving props that are far away, and switch off unused flashlights
@@ -3194,10 +3243,46 @@ block(CAMP.x+1.4,0.42,CAMP.z, 0.05,0.84,0.05, 0xa0743c);
 sign('CAMPFIRE: grab the marshmallow, hold it over the fire', 3.8, 0.35, CAMP.x,2.3,CAMP.z-2.4);
 let roast = 0, mallowHand = null;
 // ---- kick hammer ----
-const hammer = new THREE.Group(); hammer.visible = false; world2.add(hammer);
-lit(new THREE.CylinderGeometry(0.022,0.022,0.55,8), 0x6b4423, 0,0,-0.2, hammer).rotation.x = Math.PI/2;
-lit(new THREE.BoxGeometry(0.34,0.18,0.18), 0x8c949f, 0,0,-0.52, hammer);
-for (const x of [-0.18,0.18]) lit(new THREE.BoxGeometry(0.03,0.21,0.21), 0xffd54a, x,0,-0.52, hammer);
+// the hammer is steel and gold: sparks rise off the head, a golden halo pulses, and a trail follows the swing. Friends see it too.
+function makeHammer(){
+  const g = new THREE.Group(); g.visible = false; world2.add(g);
+  lit(new THREE.CylinderGeometry(0.022,0.022,0.55,8), 0x6b4423, 0,0,-0.2, g).rotation.x = Math.PI/2;
+  lit(new THREE.BoxGeometry(0.34,0.18,0.18), 0x8c949f, 0,0,-0.52, g);
+  for (const x of [-0.18,0.18]) lit(new THREE.BoxGeometry(0.03,0.21,0.21), 0xffd54a, x,0,-0.52, g);
+  lit(new THREE.SphereGeometry(0.035,8,6), 0xffd54a, 0,0,0.08, g);
+  const halo = lit(new THREE.TorusGeometry(0.2,0.012,6,28), 0xffd54a, 0,0,-0.52, g); halo.rotation.y = Math.PI/2;
+  const sparks = Array.from({length:14}, (_,k) => lit(new THREE.SphereGeometry(0.014,5,4), [0xffd54a,0xffffff,0xc9d2dd][k%3], 0,0,-0.52, g));
+  const trail = Array.from({length:10}, (_,k) => lit(new THREE.SphereGeometry(0.03,6,4), k%2 ? 0xffd54a : 0xdfe6ee, 0,-50,0));
+  return {g, halo, sparks, trail, hist:[], wait:0};
+}
+const myHammer = makeHammer(), theirHammer = makeHammer(), hammer = myHammer.g;
+const bursts = Array.from({length:32}, (_,k) => { const m = lit(new THREE.SphereGeometry(0.035,5,4), [0xffd54a,0xffffff,0xc9d2dd,0xffa62b][k%4], 0,-50,0); m.userData = {life:0, v:new THREE.Vector3()}; return m; });
+const burstRings = [0,1].map(k => { const m = lit(new THREE.TorusGeometry(1,0.03,6,32), 0xffd54a, 0,-50,0); if (k) m.rotation.x = Math.PI/2; m.userData = {life:0}; return m; });
+const burstFlash = lit(new THREE.SphereGeometry(0.4,10,8), 0xfff3b0, 0,-50,0); burstFlash.userData = {life:0};
+function burst(p){
+  const v = p instanceof THREE.Vector3 ? p : new THREE.Vector3().fromArray(p);
+  for (const m of bursts) { m.position.copy(v); m.userData.life = 0.8; m.userData.v.set(Math.random()-0.5, Math.random()*0.8, Math.random()-0.5).normalize().multiplyScalar(2+Math.random()*4); }
+  for (const r of burstRings) { r.position.copy(v); r.userData.life = 0.5; }
+  burstFlash.position.copy(v); burstFlash.userData.life = 0.2;
+  const near = camera.getWorldPosition(new THREE.Vector3()).distanceTo(v) < 30 && !mods['Mute'];
+  if (near) { thud(60,500,0.5,0.25,0.5); note(1318,0.5,0.1); note(880,0.7,0.08); }
+}
+function animateHammer(H, now, dt, tipWorld){
+  H.g.visible && H.sparks.forEach((m,k) => { const t = (now*0.9+k/14)%1, a = k*2.4+now*3; m.position.set(Math.cos(a)*0.17*(1-t*0.5), 0.1+t*0.4, -0.52+Math.sin(a)*0.17*(1-t*0.5)); m.scale.setScalar(1-t); });
+  H.halo.scale.setScalar(1+Math.sin(now*6)*0.12); H.halo.visible = H.g.visible;
+  H.hist.unshift(H.g.visible ? tipWorld.clone() : null); if (H.hist.length > 10) H.hist.pop();
+  H.trail.forEach((m,k) => { const p = H.hist[k]; const moving = p && H.hist[k+1] && p.distanceTo(H.hist[k+1]) > 0.012; m.visible = !!moving; if (moving) { m.position.copy(p); m.scale.setScalar(1-k/10); } });
+}
+function updateHammerFx(dt){
+  const now = performance.now()/1000;
+  const ri = friendState?.hands?.findIndex(h => h.side === 'right') ?? -1;
+  theirHammer.g.visible = friend.visible && friendMods.has('Kick Hammer') && ri >= 0;
+  if (theirHammer.g.visible) { theirHammer.g.position.copy(friendHands[ri].position); theirHammer.g.quaternion.copy(friendHands[ri].quaternion); }
+  for (const H of [myHammer, theirHammer]) animateHammer(H, now, dt, H.g.localToWorld(new THREE.Vector3(0,0,-0.52)));
+  for (const m of bursts) { const u = m.userData; if (u.life <= 0) { m.position.y = -50; continue; } u.life -= dt; u.v.y -= 9*dt; m.position.addScaledVector(u.v, dt); m.scale.setScalar(Math.max(0.01,u.life/0.8)); }
+  for (const r of burstRings) { const u = r.userData; if (u.life <= 0) { r.position.y = -50; continue; } u.life -= dt; r.scale.setScalar(0.2+(0.5-u.life)*7); }
+  const f = burstFlash.userData; if (f.life > 0) { f.life -= dt; burstFlash.scale.setScalar(Math.max(0.01,f.life/0.2)*2); } else burstFlash.position.y = -50;
+}
 let hammerWait = 0;
 const lastHead = new THREE.Vector3();
 function kicked(){
@@ -3260,7 +3345,7 @@ function updateNew(dt){
     const tip = hammer.position.clone().addScaledVector(new THREE.Vector3(0,0,-1).applyQuaternion(hammer.quaternion), 0.52);
     const speed = tip.clone().sub(rig.position).distanceTo(lastHead)/dt; lastHead.copy(tip).sub(rig.position);
     if (hammerWait <= 0 && speed > 1.5 && friend.visible && (tip.distanceTo(friendSkull.position) < 0.4 || tip.distanceTo(friendTorso.position) < 0.4)) {
-      hammerWait = 3; send({t:'kick'}); thud(60,500,0.5,0.25,0.5); announce('BONK! Kicked.', 3);
+      hammerWait = 3; burst(tip); send({t:'bonk', at:tip.toArray()}); send({t:'kick'}); thud(60,500,0.5,0.25,0.5); announce('BONK! Kicked.', 3);
     }
   }
   updateChat();
@@ -3394,7 +3479,7 @@ function updateWater(dt){
 let capY = 0;
 function capHorror(){
   const h = camera.getWorldPosition(new THREE.Vector3());
-  const inside = (h.x > 4.6 && h.x < 110.5 && h.z > 129.5 && h.z < 198.5) || LEVELS.some(l => h.x > l.x0 && h.x < l.x1 && h.z > l.z0 && h.z < l.z1) || inTunnel(new THREE.Vector3(h.x,-6,h.z));
+  const inside = (h.x > 4.6 && h.x < 110.5 && h.z > 129.5 && h.z < 198.5) || LEVELS.some(l => h.x > l.x0 && h.x < l.x1 && h.z > l.z0 && h.z < l.z1) || inTunnel(new THREE.Vector3(h.x,-6,h.z)) || (Math.abs(h.x) < 27 && h.z > -159 && h.z < -91 && !(Math.abs(h.x) > 12.5 && Math.abs(h.x) < 26 && h.z > -127.6 && h.z < -122.4));
   if (inside && capY < -3.3 && h.y > -3.2 && h.y-capY < 1.5) { rig.position.y -= h.y+3.2; velocity.y = Math.min(velocity.y, 0); h.y = -3.2; }
   capY = h.y;
 }
@@ -3781,6 +3866,7 @@ renderer.setAnimationLoop(() => {
   updateBeasts(dt);
   updateXmas(dt);
   updateVoice();
+  updateHammerFx(dt);
   const done = Math.min(1, introTime/3.5);
   fill.scale.x = Math.max(0.01, done); fill.position.x = -(1-done)/2;
   cullChunks();
