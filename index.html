@@ -237,7 +237,7 @@ const mods = {'Fly':false,'Speed':false,'Super Jump':false,'Low Gravity':false,'
   'Grapple':false,'Dash':false,'Slow Motion':false,'Snowfall':false,'Full Bright':false,'Show Buttons':false,'Hyper Fly':false,'Golden Monkey':false,
   'Calm Monster':false,'Mega Jump':false,'Sparkles':false,'Big Head':false,'Hover':false,'Block Builder':false,'Paint':false,
   'Aim Teleport':false,'Super Speed':false,'Stun Monster':false,'Find Monster':false,'Fireworks':false,'Meteor Shower':false,
-  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Balloon Friend':false,'Send To Cave':false,'Send Home':false,'Sky Drop':false,'Chicken Noise':false,'Ghost Scare':false,'Sneeze':false,'Disco Friend':false,'Neon Trail':false,'Hearts':false,'Party Mode':false,'Super Bounce':false,'Ice Skates':false,'Star Trail':false,'Radar':false,'Quick Heal':false,'Go To Friend':false,'Money Printer':false,'Unlock All':false,'Mighty Sword':false,'Giant Sword':false,'Tornado':false,'Dragon Breath':false,'UFO':false,'Starfall':false,'Next Level':false,'Rain':false,'Firefly Swarm':false,'Glide':false,'Rocket Jump':false,'Freeze Creatures':false,'Return Home':false,'Open All Gates':false,'Coin Shower':false,'Moon Gravity':false,'Disco Floor':false,'Kick Hammer':false,'Joystick Fly':false,'Punching':false,'Lanterns':false,'Slow Fall':false,'Butterfly Swarm':false,'Pulse Ring':false,'Feather Fall':false,'Zero G':false,'Double Jump':false,'Rapid Fire':false,'Double Coins':false,'Triple Jump':false,'One Shot':false,'Mega Coins':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
+  'Monkey Clones':false,'Rainbow World':false,'Banana Halo':false,'Bring Bot':false,'God Mode':false,'Sonic Speed':false,'Sky Lift':false,'Fireballs':false,'Lightning':false,'Shockwave':false,'Black Hole':false,'Time Stop':false,'Pet Monster':false,'Banish Monster':false,'Giant Paws':false,'Mega Reach':false,'Wall Walk':false,'Aurora':false,'Gem Rain':false,'Power Rings':false,'Wings':false,'Auto Win':false,'Launch Friend':false,'Freeze Friend':false,'Bring Friend':false,'Banana Attack':false,'Fart Sound':false,'Fake Growl':false,'Lights Out':false,'Shrink Friend':false,'Balloon Friend':false,'Send To Cave':false,'Send Home':false,'Sky Drop':false,'Chicken Noise':false,'Ghost Scare':false,'Sneeze':false,'Disco Friend':false,'Neon Trail':false,'Hearts':false,'Party Mode':false,'Super Bounce':false,'Ice Skates':false,'Star Trail':false,'Radar':false,'Quick Heal':false,'Go To Friend':false,'Money Printer':false,'Unlock All':false,'Mighty Sword':false,'Giant Sword':false,'Tornado':false,'Dragon Breath':false,'UFO':false,'Starfall':false,'Next Level':false,'Rain':false,'Firefly Swarm':false,'Glide':false,'Rocket Jump':false,'Freeze Creatures':false,'Return Home':false,'Open All Gates':false,'Coin Shower':false,'Moon Gravity':false,'Disco Floor':false,'Kick Hammer':false,'Joystick Fly':false,'Knife':false,'Punching':false,'Lanterns':false,'Slow Fall':false,'Butterfly Swarm':false,'Pulse Ring':false,'Feather Fall':false,'Zero G':false,'Double Jump':false,'Rapid Fire':false,'Double Coins':false,'Triple Jump':false,'One Shot':false,'Mega Coins':false,'Find All':false,'All Off':false,'Big Hands':false,'Rainbow':false,'Night':false,'Go Home':false};
 const menu = new THREE.Group();
 menu.visible = false;
 scene.add(menu);
@@ -257,13 +257,13 @@ const TROLLS = ['Balloon Friend','Send To Cave','Send Home','Sky Drop','Chicken 
 const TIERS = {     // each level up has stronger powers
   'Basic':['Lanterns','Slow Fall','Butterfly Swarm','Pulse Ring','Rain','Firefly Swarm','Neon Trail','Hearts','Party Mode','Low Gravity','Big Hands','Big Head','Rainbow','Sparkles','Bubbles','Confetti','Night','Mute','Go Home','All Off'],
   'Beta Tester':['Feather Fall','Zero G','Double Jump','Glide','Rocket Jump','Super Bounce','Ice Skates','Star Trail','Super Jump','Long Arms','Platforms','Block Builder','Paint','Hover','Moon Jump','Dash','Bouncy','Tall','Tiny','Slow Motion','Banana Rain','Snowfall','All Off'],
-  'Moderator':['Punching','Joystick Fly','Triple Jump','Rapid Fire','Double Coins','Freeze Creatures','Return Home','Radar','Quick Heal','Go To Friend','Fly','Speed','Super Speed','No Clip','Grapple','Rocket Feet','Aim Teleport','Freeze','Full Bright','Show Buttons','Find Monster','Stun Monster','Go Home','All Off'],
-  'Owner':['Punching','Kick Hammer','Joystick Fly','One Shot','Mega Coins','Rapid Fire','Triple Jump','Double Jump','Feather Fall','Zero G','Lanterns','Butterfly Swarm','Pulse Ring','Open All Gates','Coin Shower','Moon Gravity','Disco Floor','Money Printer','Unlock All','Mighty Sword','Giant Sword','Tornado','Dragon Breath','UFO','Starfall','Next Level','God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
+  'Moderator':['Knife','Punching','Joystick Fly','Triple Jump','Rapid Fire','Double Coins','Freeze Creatures','Return Home','Radar','Quick Heal','Go To Friend','Fly','Speed','Super Speed','No Clip','Grapple','Rocket Feet','Aim Teleport','Freeze','Full Bright','Show Buttons','Find Monster','Stun Monster','Go Home','All Off'],
+  'Owner':['Knife','Punching','Kick Hammer','Joystick Fly','One Shot','Mega Coins','Rapid Fire','Triple Jump','Double Jump','Feather Fall','Zero G','Lanterns','Butterfly Swarm','Pulse Ring','Open All Gates','Coin Shower','Moon Gravity','Disco Floor','Money Printer','Unlock All','Mighty Sword','Giant Sword','Tornado','Dragon Breath','UFO','Starfall','Next Level','God Mode','Sonic Speed','Sky Lift','Fireballs','Lightning','Shockwave','Black Hole','Time Stop','Pet Monster','Banish Monster','Giant Paws','Mega Reach','Wall Walk','Aurora','Gem Rain','Power Rings','Wings','Auto Win','Block Builder','Paint','Super Speed','Grapple','Hyper Fly','Mega Jump','Golden Monkey','Giant Monkey','Monkey Clones','Banana Halo','Fireworks','Meteor Shower','Rainbow World','Disco Sky','Bring Bot','Calm Monster','Find All','Aim Teleport','No Clip','All Off']
 };
 const CATS = {
   'Player':['Joystick Fly','Slow Fall','Feather Fall','Zero G','Double Jump','Triple Jump','Fly','Hyper Fly','Speed','Super Speed','Sonic Speed','Super Jump','Mega Jump','Moon Jump','Rocket Jump','Long Arms','Mega Reach','Low Gravity','Moon Gravity','Glide','Hover','Dash','Bouncy','Super Bounce','Ice Skates','Grapple','Rocket Feet','No Clip','Sky Lift','Wall Walk','Wings','Freeze','Tall','Tiny','Slow Motion','Aim Teleport'],
   'Visual':['Lanterns','Butterfly Swarm','Pulse Ring','Rainbow','Big Hands','Giant Paws','Big Head','Golden Monkey','Giant Monkey','Night','Disco Sky','Disco Floor','Rainbow World','Party Mode','Aurora','Neon Trail','Star Trail','Sparkles','Hearts','Bubbles','Confetti','Snowfall','Rain','Banana Rain','Firefly Swarm','Full Bright','Power Rings','Banana Halo','Gem Rain','Starfall','Coin Shower'],
-  'Fun':['Punching','Rapid Fire','One Shot','Platforms','Block Builder','Paint','Fireballs','Lightning','Shockwave','Black Hole','Tornado','Dragon Breath','UFO','Meteor Shower','Fireworks','Monkey Clones','Bring Bot','Pet Monster','Mighty Sword','Giant Sword'],
+  'Fun':['Knife','Punching','Rapid Fire','One Shot','Platforms','Block Builder','Paint','Fireballs','Lightning','Shockwave','Black Hole','Tornado','Dragon Breath','UFO','Meteor Shower','Fireworks','Monkey Clones','Bring Bot','Pet Monster','Mighty Sword','Giant Sword'],
   'Tools':['Kick Hammer','Go Home','Return Home','Go To Friend','Mute','All Off']
 };                                                   // anything not listed goes under Powers
 const catOf = m => Object.keys(CATS).find(k => CATS[k].includes(m)) || 'Powers';
@@ -1460,6 +1460,8 @@ function onData(c, m){
   else if (m.t === 'shot') gotShot(m);
   else if (m.t === 'bonk') burst(m.at);
   else if (m.t === 'headblow') blowHead(new THREE.Vector3().fromArray(m.at), false, new THREE.Vector3().fromArray(m.d));
+  else if (m.t === 'cut') { const T = cutTargets(true).find(x => x.ri === m.ri && x.ci === m.ci); if (T) applyCut(T.m, new THREE.Plane(new THREE.Vector3().fromArray(m.n), m.c), new THREE.Vector3().fromArray(m.v), rig.position.y); }
+  else if (m.t === 'wound') { const T = cutTargets(true).find(x => x.ri === m.ri && x.ci === m.ci); if (T) applyWound(T.m, new THREE.Vector3().fromArray(m.p), new THREE.Vector3().fromArray(m.n), new THREE.Vector3().fromArray(m.a), !!m.art, rig.position.y); }
   else if (m.t === 'punch') { if ((mods['Punching'] || friendMods.has('Punching')) && ragT < 2) { startRag(new THREE.Vector3().fromArray(m.v).clampLength(0,16)); const hv = new THREE.Vector3().fromArray(m.v).normalize(); goreBurst(camera.getWorldPosition(new THREE.Vector3()), hv, {drops:14, power:3, floor:rig.position.y}); } }
   else if (m.t === 'ball') throwBall(new THREE.Vector3().fromArray(m.p), new THREE.Vector3().fromArray(m.v), false);
   else if (m.t === 'splat') { makeSplat(new THREE.Vector3().fromArray(m.at), new THREE.Vector3().fromArray(m.n), null); puff(new THREE.Vector3().fromArray(m.at)); }
@@ -3031,7 +3033,8 @@ const GUNS = {Pistol:{damage:20,wait:0.25,pellets:1,spread:0.01,range:50},
   SMG:{damage:8,wait:0.08,pellets:1,spread:0.04,range:40,auto:true},
   Minigun:{damage:7,wait:0.05,pellets:1,spread:0.06,range:50,auto:true},
   Laser:{damage:16,wait:0.18,pellets:1,spread:0,range:120,auto:true},
-  Cannon:{damage:140,wait:2.2,pellets:1,spread:0,range:80}};
+  Cannon:{damage:140,wait:2.2,pellets:1,spread:0,range:80},
+  Knife:{damage:0,wait:0.1,pellets:0,spread:0,range:0}};
 const GINFO = {
   Pistol:  {kz:0.05, kr:0.35, cycT:0.16, climb:0,     eject:true,   fs:0.8, smoke:1},
   Shotgun: {kz:0.09, kr:0.5,  cycT:0.95, climb:0,     eject:'pump', fs:1.7, smoke:2},
@@ -3041,7 +3044,8 @@ const GINFO = {
   SMG:     {kz:0.03, kr:0.12, cycT:0.07, climb:0.006, eject:true,   fs:0.8, smoke:1},
   Minigun: {kz:0.02, kr:0.07, cycT:0.04, climb:0.002, eject:true,   fs:1.1, smoke:1},
   Laser:   {kz:0.02, kr:0.15, cycT:0.1,  climb:0,     eject:false,  fs:0.8, smoke:0},
-  Cannon:  {kz:0.16, kr:0.8,  cycT:1.5,  climb:0,     eject:false,  fs:3,   smoke:5}
+  Cannon:  {kz:0.16, kr:0.8,  cycT:1.5,  climb:0,     eject:false,  fs:3,   smoke:5},
+  Knife:   {kz:0,    kr:0,    cycT:0.2,  climb:0,     eject:false,  fs:0.01, smoke:0}
 };
 function makeGun(name){
   const R = new THREE.Group(), B = new THREE.Group(); R.add(B);
@@ -3055,7 +3059,7 @@ function makeGun(name){
   const sp = (r,m,x,y,z,par=B) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r,10,8),m); o.position.set(x,y,z); par.add(o); return o; };
   const gp = (x,y,z,par=B) => { const o = new THREE.Group(); o.position.set(x,y,z); par.add(o); return o; };
   const guard = (z,y=-0.01,len=0.05,m=poly) => { bx(0.008,0.004,len,m,0,y-0.022,z); bx(0.008,0.026,0.004,m,0,y-0.01,z-len/2); bx(0.008,0.026,0.004,m,0,y-0.01,z+len/2); bx(0.006,0.024,0.006,steel,0,y-0.006,z+len*0.15,-0.3); };
-  const muz = {Pistol:0.21, Shotgun:0.64, AR:0.64, Sniper:0.95, Revolver:0.3, SMG:0.3, Minigun:0.6, Laser:0.5, Cannon:0.5}[name];
+  const muz = {Pistol:0.21, Shotgun:0.64, AR:0.64, Sniper:0.95, Revolver:0.3, SMG:0.3, Minigun:0.6, Laser:0.5, Cannon:0.5, Knife:0.3}[name];
   if (name === 'Pistol') {
     bx(0.03,0.03,0.2,poly, 0,0.022,-0.06); bx(0.032,0.094,0.05,poly, 0,-0.045,0.022,0.2); bx(0.036,0.07,0.012,rub, 0,-0.05,0.02,0.2);
     bx(0.034,0.012,0.054,steel, 0,-0.098,0.04,0.2); guard(-0.045,0.0,0.055);
@@ -3128,6 +3132,9 @@ function makeGun(name){
     for (const x of [-1,1]) bx(0.004,0.012,0.18,glow, x*0.027,0.045,-0.05);
     bx(0.034,0.09,0.045,poly, 0,-0.05,0.07,0.3); for (let k=0;k<4;k++) bx(0.052,0.004,0.02,rub, 0,0.06,0.07+k*0.025);
     guard(-0.02,0.0,0.055);
+  } else if (name === 'Knife') {
+    bx(0.011,0.034,0.2,steel, 0,0.0,-0.17); bx(0.011,0.026,0.03,steel, 0,0.002,-0.285,Math.PI/4); bx(0.014,0.006,0.2,blue, 0,0.019,-0.17); bx(0.0125,0.004,0.12,M(0x555d66,60,0x999999), 0,0.006,-0.17);
+    bx(0.014,0.05,0.012,blue, 0,0,-0.065); bx(0.026,0.036,0.12,poly, 0,-0.004,0.0); for (const z of [-0.03,0.0,0.03]) sp(0.006,brass, 0.014,-0.004,z); sp(0.02,blue, 0,-0.004,0.065);
   } else {
     cy(0.075,0.075,0.7,olive, 0,0.085,-0.1,B,16); for (const z of [-0.38,-0.15,0.08,0.22]) cy(0.082,0.082,0.03,blue, 0,0.085,z,B,16);
     cy(0.1,0.075,0.08,blue, 0,0.085,-0.48,B,16); cy(0.075,0.11,0.1,blue, 0,0.085,0.27,B,16); cy(0.0,0.05,0.12,orange, 0,0.085,-0.44);
@@ -3235,12 +3242,13 @@ function updateGunFx(dt){
 const myGuns = {}, theirGuns = {};
 for (const n in GUNS) { myGuns[n] = makeGun(n); theirGuns[n] = makeGun(n); myGuns[n].visible = theirGuns[n].visible = false; world2.add(myGuns[n], theirGuns[n]); }
 const pickups = [['Pistol',6,1,9],['Pistol',-96,1,128],['Shotgun',150,1,18.8],['Shotgun',-8,1,-172.5],['AR',-170,1,-21.4],['AR',60,1,188.6],['Sniper',86,17.1,-58],['Sniper',0,1,-298.8],
-  ['Revolver',-34,1,-26],['SMG',-32.8,1,-26],['Minigun',-31.6,1,-26],['Laser',-30.4,1,-26],['Cannon',-29.2,1,-26]]
+  ['Revolver',-34,1,-26],['SMG',-32.8,1,-26],['Minigun',-31.6,1,-26],['Laser',-30.4,1,-26],['Cannon',-29.2,1,-26],['Knife',-28,1,-26]]
   .map(([name,x,y,z]) => {
     const g = makeGun(name); g.position.set(x,y,z); g.scale.setScalar(1.3); world2.add(g);
     lit(new THREE.TorusGeometry(0.35,0.02,8,24), 0xffd54a, x,y-0.22,z).rotation.x = Math.PI/2;
     return {name, g, pos:new THREE.Vector3(x,y,z)};
   });
+let knifeMod = false;
 let held = null, gunHp = 100, gunWait = 0, hurtShow = 0, gunTrigger = false, bHeld = false;
 const tracers = [];
 function tracer(from,to){
@@ -3262,6 +3270,7 @@ function gotShot(m){
   if (gunHp === 0) { gunHp = 100; hp = 100; drawHp(); warp(SPAWN.x, SPAWN.y, SPAWN.z); held = null; announce('You got tagged out!', 3); send({t:'tagged'}); }
 }
 function fire(gun, hand){
+  if (held === 'Knife') return;
   const info = GUNS[held], aim = new THREE.Vector3(0,0,-1).applyQuaternion(gun.quaternion);
   const from = gun.position.clone().addScaledVector(aim, gun.userData.muzzle);
   if (held === 'Shotgun') {                 // barrel against your own head: the cartoon monkey head blows up
@@ -3305,7 +3314,8 @@ function updateGuns(dt){
     if (held !== p.name && right && renderer.xr.isPresenting && sized && right.mesh.position.distanceTo(p.pos) < 0.4) { held = p.name; clickSound(); announce(p.name+'! Trigger: shoot  B: put away', 3); }
   }
   const b = !!pad('right')?.buttons[5]?.pressed;
-  if (b && !bHeld && held) held = null;
+  if (mods['Knife'] && held !== 'Knife') { held = 'Knife'; knifeMod = true; } else if (!mods['Knife'] && knifeMod) { knifeMod = false; if (held === 'Knife') held = null; }
+  if (b && !bHeld && held) { if (held === 'Knife') mods['Knife'] = false; held = null; }
   bHeld = b;
   const usable = !!held && !!right && right.grip.visible && !menu.visible && !sys.visible && duel.state !== 'fight';
   for (const n in myGuns) myGuns[n].visible = usable && held === n;
@@ -3313,6 +3323,7 @@ function updateGuns(dt){
   const t = !!pad('right')?.buttons[0]?.pressed;
   for (const n in myGuns) { animGun(myGuns[n], dt); animGun(theirGuns[n], dt); }
   myGuns.Minigun.userData.st.spinT = usable && held === 'Minigun' && t ? 1 : 0;
+  updateKnife(dt, usable);
   updateGunFx(dt);
   if (usable) {
     const gun = myGuns[held];
@@ -3344,7 +3355,7 @@ const fill = lit(new THREE.PlaneGeometry(1,0.05), 0x3ccf7a, 0,0,0.004, loader);
 
 // ---- devlog board in the spawn treehouse (add the newest version at the top) ----
 const DEVLOG = [
-  ['v43', ['snowballs: grab one from the pile near the plaza', 'punching mod + ragdolls (moderator menu)', 'guns rebuilt, real recoil, flashes, shells n sounds', 'way more gore, it stays on the walls n floor', 'shotgun to ur head = boom, black screen, respawn', 'new horror levels n monsters that actually walk', 'ghost only shows up when its right next to u', 'voice chat, joystick fly, smooth turn, arena tunnels']],
+  ['v43', ['snowballs: grab one from the pile near the plaza', 'punching mod + ragdolls (moderator menu)', 'guns rebuilt, real recoil, flashes, shells n sounds', 'way more gore, it all fades after 10 secs', 'shotgun to ur head = boom, black screen, respawn', 'KNIFE (moderator menu or the gun shelf): cut ur friend anywhere, toes n all. shallow cuts can hit an artery (neck n wrists most likely) or just trickle. grows back after 10 secs', 'new horror levels, monsters that walk, ghost only shows up close', 'voice chat, joystick fly, smooth turn, arena tunnels']],
   ['v42', ['lake around the lighthouse, u can swim in it', 'fixed spawning inside the lighthouse n other spots', 'lake shore is a smooth slope now']],
   ['v41', ['12 new mods in the basic, beta n mod menus', 'way more stuff to see in the crystal, mushroom, stone circle n lighthouse lands', 'a few new far away spots too']],
   ['v40', ['rolling monkey is smaller n cuter', 'he rolls any way and bonks off walls']],
@@ -4157,6 +4168,75 @@ function updateSnow(dt){
 
 // ---- gore engine: stretched blood droplets, tumbling gibs, mist, wall splats with drips, growing pools, neck spurts ----
 let headGone = 0, friendHeadGone = 0;
+// ---- the neck stump your friend sees when your head is gone: torn flesh, muscle, spine, windpipe, pulsing arteries ----
+function makeStump(){
+  const g = new THREE.Group(), wet = c => new THREE.MeshPhongMaterial({color:c, shininess:120, specular:0xffaaaa, emissive:new THREE.Color(c).multiplyScalar(0.25)});
+  const red = wet(0xa00c14), dark = wet(0x4a0509), pink = wet(0xe58a8a), mus = wet(0x8a1018), bright = wet(0xd0141e), bone = new THREE.MeshPhongMaterial({color:0xeee8d0, shininess:40}), skin = new THREE.MeshLambertMaterial({color:0x7a4a2b});
+  const add = (geo,m,x,y,z) => { const o = new THREE.Mesh(geo,m); o.position.set(x,y,z); g.add(o); return o; };
+  add(new THREE.CylinderGeometry(0.078,0.086,0.03,16), dark, 0,-0.005,0);                   // deep cavity
+  add(new THREE.CylinderGeometry(0.066,0.07,0.02,16), mus, 0,0.012,0);                      // muscle bed
+  for (let k=0;k<10;k++) { const a = k*0.63, r = Math.random()*0.055, m = add(new THREE.SphereGeometry(0.014+Math.random()*0.014,7,6), [mus,red,pink,bright][k%4], Math.cos(a)*r, 0.02+Math.random()*0.012, Math.sin(a)*r); m.scale.y = 0.7; }
+  const up = new THREE.Vector3(0,1,0);
+  for (let k=0;k<13;k++) {                                                                  // ragged torn flaps around the rim
+    const a = k/13*Math.PI*2+Math.random()*0.3, r = 0.082, h = 0.035+Math.random()*0.055, c = add(new THREE.ConeGeometry(0.012+Math.random()*0.014,h,4), k%3 === 0 ? pink : k%3 === 1 ? red : mus, Math.cos(a)*r, 0.015+h/2, Math.sin(a)*r);
+    c.quaternion.setFromUnitVectors(up, new THREE.Vector3(Math.cos(a)*(0.3+Math.random()*0.6), 1, Math.sin(a)*(0.3+Math.random()*0.6)).normalize());
+  }
+  const rim = add(new THREE.TorusGeometry(0.086,0.012,6,18), skin, 0,0.005,0); rim.rotation.x = Math.PI/2;       // fur around the tear
+  add(new THREE.CylinderGeometry(0.016,0.019,0.07,8), bone, 0.004,0.05,0.012);                                  // spine
+  for (const y of [0.02,0.038,0.056]) add(new THREE.CylinderGeometry(0.024,0.024,0.011,8), bone, 0.004,y,0.012);
+  for (const [x,z,t] of [[-0.035,0.02,0.5],[0.04,-0.01,-0.5],[0.0,0.045,0.2]]) { const c = add(new THREE.ConeGeometry(0.008,0.05,4), bone, x,0.04,z); c.rotation.set(t,0,t); }  // bone shards
+  const tr = add(new THREE.CylinderGeometry(0.013,0.013,0.075,8), pink, 0.03,0.045,-0.03);                        // windpipe with rings
+  for (const y of [0.025,0.04,0.055,0.07]) add(new THREE.TorusGeometry(0.014,0.0035,5,8), pink, 0.03,y,-0.03).rotation.x = Math.PI/2;
+  add(new THREE.CylinderGeometry(0.011,0.011,0.06,8), dark, -0.03,0.04,-0.028);                                   // gullet
+  const art = [-1,1].map(sd => add(new THREE.CylinderGeometry(0.006,0.006,0.07,6), bright, sd*0.05,0.045,0.005));  // arteries
+  const well = add(new THREE.SphereGeometry(0.062,12,8), bright, 0,0.03,0); well.scale.y = 0.25;                   // welling blood
+  for (let k=0;k<5;k++) { const a = k*1.3, d = add(new THREE.SphereGeometry(0.011,6,5), red, Math.cos(a)*0.088, -0.04-Math.random()*0.03, Math.sin(a)*0.088); d.scale.set(0.7,4,0.7); }   // drips down the torso
+  g.userData = {well, art};
+  return g;
+}
+// ---- blood trickling down the body: rivulets follow gravity over the torso with a random meander, drip off the lowest point, and pool when they reach the floor ----
+const TA = 0.17, TB = 0.1955, TC = 0.1445;
+const trailGeo = new THREE.SphereGeometry(0.0085,5,4);
+let trailPool = null;
+const trickles = []; let trailI = 0, trickleOn = 0, trickleSpawn = 0, friendFloorY = 0;
+function spawnTrickle(){
+  trailPool ||= Array.from({length:380}, () => { const m = new THREE.Mesh(trailGeo, matOf(0xa00c14)); m.visible = false; m.scale.set(1.4,1.4,0.35); friendTorso.add(m); return m; });
+  const a = Math.random()*Math.PI*2, P = new THREE.Vector3(Math.cos(a)*0.085, 0.17, Math.sin(a)*0.085);
+  P.set(P.x/TA, P.y/TB, P.z/TC); P.divideScalar(P.length()); P.set(P.x*TA, P.y*TB, P.z*TC);
+  trickles.push({P, last:P.clone(), ph:Math.random()*6.28, fr:2+Math.random()*4, spd:0.16+Math.random()*0.16, state:0, nextDrip:0, dripT:0, pooled:false});
+}
+function updateTrickles(dt, now){
+  if (trickleOn > 0) { trickleOn -= dt; if ((trickleSpawn -= dt) <= 0 && trickles.length < 14) { trickleSpawn = 0.2; spawnTrickle(); } }
+  if (!trickles.length) return;
+  friendTorso.updateWorldMatrix(true,false);
+  const gl = new THREE.Vector3(0,-1,0).applyQuaternion(friendTorso.quaternion.clone().invert());
+  for (let i=trickles.length-1;i>=0;i--) {
+    const t = trickles[i], P = t.P;
+    if (t.state === 2) { trickles.splice(i,1); continue; }
+    const n = new THREE.Vector3(P.x/(TA*TA), P.y/(TB*TB), P.z/(TC*TC)).normalize();
+    const td = gl.clone().addScaledVector(n, -gl.dot(n)), len = td.length();
+    const W = friendTorso.localToWorld(P.clone());
+    if (t.state === 0) {
+      if (len < 0.18) t.state = 1;                                           // reached the lowest point of the body
+      else {
+        td.normalize(); const lat = n.clone().cross(td); td.addScaledVector(lat, Math.sin(now*t.fr+t.ph)*0.8).normalize();
+        P.addScaledVector(td, t.spd*dt); P.set(P.x/TA, P.y/TB, P.z/TC); P.divideScalar(P.length()); P.set(P.x*TA, P.y*TB, P.z*TC);
+        if (P.distanceTo(t.last) > 0.012) {
+          const m = trailPool[trailI++ % trailPool.length]; m.visible = true; m.position.copy(P).addScaledVector(n, 0.004);
+          m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), n); m.scale.set(1.2+Math.random()*0.8, 1.2+Math.random()*0.8, 0.35); t.last.copy(P);
+        }
+      }
+    }
+    if (!t.pooled && W.y < friendFloorY+0.14) { addPool(new THREE.Vector3(W.x, friendFloorY, W.z), 0.25+Math.random()*0.3); t.pooled = true; t.state = 2; continue; }
+    if (t.state === 1) {                                                      // dripping off the lowest point until it lands
+      t.dripT += dt; if ((t.nextDrip -= dt) <= 0) { t.nextDrip = 0.12;
+        const m = bloodDrops[dropI++ % bloodDrops.length], u = m.userData; u.life = 2; u.floor = friendFloorY; u.size = 0.8+Math.random()*0.6; u.col = BLOOD.red[0]; u.poolP = 0.35; m.material = matOf(u.col); m.visible = true; m.position.copy(W); u.v.set(0,-0.3,0); }
+      if (t.dripT > 1.6) t.state = 2;
+    }
+  }
+}
+const stumpF = makeStump(); friendTorso.add(stumpF); stumpF.position.set(0,0.17,0); stumpF.visible = false;
+
 const BLOOD = {red:[0xb01018,0x8a0b12,0x600509], ecto:[0x66ff99,0x33cc77,0xbfffd8], ichor:[0x1a1a22,0x3a1540,0x0d0d12], teal:[0x33c7d8,0x1f8fa0,0x9ff3ff], violet:[0xb04fe0,0x7a2fa8,0xe0a8ff]};
 const BEAST_BLOOD = [BLOOD.red, BLOOD.ecto, BLOOD.ichor, BLOOD.teal, BLOOD.violet];
 const gMats = {}, matOf = c => gMats[c] ||= new THREE.MeshLambertMaterial({color:c, emissive:new THREE.Color(c).multiplyScalar(0.28)});
@@ -4205,7 +4285,7 @@ function goreBurst(p, dir, o={}){
   for (let i=0;i<(o.chunks||0);i++) {
     const m = chunks2[chunkI++ % chunks2.length], u = m.userData;
     m.geometry = chunkGeos[i%chunkGeos.length]; m.material = matOf(cc[i%cc.length]); m.visible = true; m.scale.setScalar(0.7+Math.random()*0.9);
-    m.position.copy(p); u.life = 9; u.floor = floor; u.bounces = 0; u.rest = false;
+    m.position.copy(p); u.life = 10; u.floor = floor; u.bounces = 0; u.rest = false;
     u.v.set(Math.random()-0.5, Math.random()*0.8+0.1, Math.random()-0.5).normalize().multiplyScalar(2+Math.random()*power).addScaledVector(dir, power*0.6);
     u.w.set(Math.random()*14-7, Math.random()*14-7, Math.random()*14-7);
   }
@@ -4226,7 +4306,7 @@ function blowHead(p, mine, dir){
     { const d = dir.clone().setY(0); if (d.lengthSq() < 1e-4) d.set(0,0,1); d.normalize();
       rag.floorY = rig.position.y; rag.kick = d.clone();
       rag.dead = {th:0.04, om:1.6, d, h:Math.max(0.6, torso.position.y-rig.position.y), base:torso.position.clone(), t:0, axis:new THREE.Vector3(0,1,0).cross(d).normalize(), yaw:torso.rotation.y}; }
-  } else { friendHeadGone = 3; friendSkull.visible = false; }
+  } else { friendHeadGone = 3; friendSkull.visible = false; stumpF.visible = true; friendFloorY = floor; trickleOn = 2.4; trickleSpawn = 0; trickles.length = 0; }
 }
 const blackout = new THREE.Mesh(new THREE.PlaneGeometry(4,4), new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0, depthTest:false, depthWrite:false}));
 blackout.renderOrder = 40; blackout.visible = false; blackout.userData.fade = 1; world2.add(blackout);
@@ -4242,14 +4322,14 @@ function updateGore(dt, head){
     const hit = hitBox(m.position);
     if (hit || m.position.y < u.floor || u.life <= 0) {
       const pt = hit ? hit.pt : new THREE.Vector3(m.position.x, Math.max(u.floor, m.position.y), m.position.z), nn = hit ? hit.n : upV;
-      if (u.life > 0 || hit) { makeBlot(pt, nn, 0.03+Math.random()*0.07*u.size, u.col); if (nn.y > 0.7 && Math.random() < 0.07) addPool(pt, 0.25+Math.random()*0.35); }
-      u.life = 0; m.visible = false; continue;
+      if (u.life > 0 || hit) { makeBlot(pt, nn, 0.03+Math.random()*0.07*u.size, u.col); if (nn.y > 0.7 && Math.random() < (u.poolP ?? 0.07)) addPool(pt, 0.25+Math.random()*0.35); }
+      u.life = 0; u.poolP = undefined; m.visible = false; continue;
     }
     const sp = u.v.length(); m.scale.set(u.size, u.size, u.size*(1+sp*0.35)); m.quaternion.setFromUnitVectors(zAxis, tmpV.copy(u.v).divideScalar(sp || 1));
   }
   for (const m of chunks2) {
     const u = m.userData; if (u.life <= 0) continue;
-    if (!u.rest) u.life -= dt;
+    u.life -= dt;
     if (!u.rest) {
       u.v.y -= 9.8*dt; m.position.addScaledVector(u.v, dt); m.rotation.x += u.w.x*dt; m.rotation.y += u.w.y*dt; m.rotation.z += u.w.z*dt;
       const hit = hitBox(m.position), under = m.position.y < u.floor+0.04;
@@ -4258,18 +4338,20 @@ function updateGore(dt, head){
         m.position.copy(pt).addScaledVector(nn, 0.04);
         const into = u.v.dot(nn); u.v.addScaledVector(nn, -1.35*into).multiplyScalar(0.7); u.w.multiplyScalar(0.55);
         if (u.bounces++ < 3) makeBlot(pt, nn, 0.07+Math.random()*0.06, 0x8a0b12);
-        if (u.bounces > 3 || u.v.length() < 0.6) { u.rest = true; u.life = 1e9; u.v.set(0,0,0); }
+        if (u.bounces > 3 || u.v.length() < 0.6) { u.rest = true; u.v.set(0,0,0); }
       }
     }
-    if (!u.rest && u.life < 1) m.scale.multiplyScalar(Math.max(0.01, u.life)/Math.max(0.01, u.life+dt));
+    if (u.life < 1) m.scale.multiplyScalar(Math.max(0.01, u.life)/Math.max(0.01, u.life+dt));
     if (u.life <= 0) m.visible = false;
   }
   for (const m of mists) { const u = m.userData; if (u.life <= 0) continue; u.life -= dt; m.position.addScaledVector(u.v, dt); u.v.multiplyScalar(1-2*dt); m.scale.setScalar(0.5+(1.3-u.life)*1.6); m.material.opacity = Math.max(0, u.life/1.3)*0.3; if (u.life <= 0) m.visible = false; }
-  for (const b of blots) {
-    const age = now-b.userData.born, d = b.userData.drip;
+  for (let bi=blots.length-1; bi>=0; bi--) {
+    const b = blots[bi], age = now-b.userData.born, d = b.userData.drip;
+    if (age > 10) { b.parent?.remove(b); blots.splice(bi,1); continue; }
+    if (age > 9) b.scale.setScalar(Math.max(0.01, 10-age));
     if (d && b.userData.dl < 0.9) { b.userData.dl += dt*0.12; d.scale.y = 1+b.userData.dl*8; d.position.y = -b.userData.dl*0.5; }
   }
-  for (let i=pools.length-1;i>=0;i--) { const m = pools[i], u = m.userData, age = now-u.born, r = m.scale.x; m.scale.setScalar(r+(u.target-r)*Math.min(1,dt*0.9)); }
+  for (let i=pools.length-1;i>=0;i--) { const m = pools[i], u = m.userData, age = now-u.born, r = m.scale.x; m.scale.setScalar(age > 9 ? Math.max(0.01, r*(10-age)/Math.max(0.01,10-age+dt)) : r+(u.target-r)*Math.min(1,dt*0.9)); if (age > 10) { m.parent?.remove(m); pools.splice(i,1); } }
   for (let i=spurts.length-1;i>=0;i--) {
     const sp = spurts[i]; sp.t -= dt; sp.age += dt; if (sp.t <= 0) { spurts.splice(i,1); continue; }
     const k = Math.max(0, 0.5+0.5*Math.sin(sp.age*9))*Math.min(1, sp.t), base = sp.get();
@@ -4287,7 +4369,167 @@ function updateGore(dt, head){
     blackout.visible = bm.opacity > 0.01;
     if (blackout.visible) { blackout.position.copy(head).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(0.3)); blackout.lookAt(head); }
   }
-  if (friendHeadGone > 0 && (friendHeadGone -= dt) <= 0) friendSkull.visible = true;
+  if (friendHeadGone > 0) { const w = stumpF.userData, pl = Math.sin(now*9); w.well.scale.y = 0.28+0.1*pl; w.art.forEach((a,i) => a.scale.set(1+0.4*pl, 1+0.15*pl, 1+0.4*pl)); }
+  updateTrickles(dt, now); updateCuts(dt); updateWounds(dt);
+  if (friendHeadGone > 0 && (friendHeadGone -= dt) <= 0) { friendSkull.visible = true; stumpF.visible = false; trickles.length = 0; trickleOn = 0; if (trailPool) for (const m of trailPool) m.visible = false; }
+}
+// ---- knife: a real planar slice anywhere on your friend's body. The cut-off piece falls away, blood sprays, and it all grows back after 10 seconds ----
+renderer.localClippingEnabled = true;
+const cutRecs = [], cutChunks = [];
+const capMat = new THREE.MeshPhongMaterial({color:0xa00c14, shininess:100, specular:0xffaaaa, emissive:0x3a0004, side:THREE.DoubleSide}), boneCapMat = new THREE.MeshBasicMaterial({color:0xf0ead8, side:THREE.DoubleSide});
+function cutTargets(mine){
+  const roots = mine ? [torso, skull, hands[0].mesh, hands[1].mesh, arms[0], arms[1]] : [friendTorso, friendSkull, friendHands[0], friendHands[1], friendArms[0], friendArms[1]], out = [];
+  roots.forEach((r,ri) => {
+    const hand = mine && (ri === 2 || ri === 3) ? hands[ri-2] : null, kids = r.isMesh ? [r] : r.children.filter(c => c !== (hand && hand.dot));
+    kids.forEach((o,ci) => { if (o.isMesh && !o.userData.cap && o.geometry && /^(Sphere|Cylinder)Geometry$/.test(o.geometry.type)) out.push({m:o, ri, ci, root:r}); });
+  });
+  return out;
+}
+function makeCap(m, lp){
+  const geo = m.geometry, n = lp.normal, c = lp.constant; if (!geo.boundingSphere) geo.computeBoundingSphere();
+  let center = n.clone().multiplyScalar(-c), r;
+  if (geo.type === 'SphereGeometry') { const R = geo.parameters.radius; r = Math.sqrt(Math.max(1e-6, R*R-c*c)); }
+  else if (geo.type === 'CylinderGeometry' && Math.abs(n.y) > 0.25) { center = new THREE.Vector3(0, -c/n.y, 0); r = (geo.parameters.radiusTop+geo.parameters.radiusBottom)/2; }
+  else { const R = geo.boundingSphere.radius; r = Math.sqrt(Math.max(1e-6, R*R-c*c))*0.9; }
+  const g = new THREE.Group(), disc = new THREE.Mesh(new THREE.CircleGeometry(r*0.995,18), capMat), bone = new THREE.Mesh(new THREE.CircleGeometry(r*0.3,10), boneCapMat);
+  bone.position.z = 0.001; g.add(disc, bone); g.position.copy(center); g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), n.clone().negate());
+  g.userData.cap = disc.userData.cap = bone.userData.cap = true; m.add(g); return g;
+}
+function applyCut(m, lp, vel, floorY){
+  const geo = m.geometry; if (!geo.boundingSphere) geo.computeBoundingSphere();
+  if (geo.type === 'SphereGeometry' && Math.abs(lp.constant) > geo.parameters.radius*0.97) return false;
+  let rec = m.userData.cutRec;
+  if (rec && rec.planes.length >= 3) return false;
+  m.updateWorldMatrix(true,false);
+  if (!rec) { rec = m.userData.cutRec = {m, orig:m.material, planes:[], wp:[], caps:[], t:10}; m.material = m.material.clone(); m.material.clippingPlanes = rec.wp; cutRecs.push(rec); }
+  // the piece that falls off: everything on the far side of this cut (and still inside the earlier cuts)
+  const chunk = new THREE.Mesh(geo, m.material.clone()), cp = [...rec.planes.map(p => p.clone()), lp.clone().negate()];
+  chunk.userData.planes = cp; chunk.userData.wp = cp.map(() => new THREE.Plane()); chunk.material.clippingPlanes = chunk.userData.wp; chunk.material.needsUpdate = true;
+  m.matrixWorld.decompose(chunk.position, chunk.quaternion, chunk.scale); world2.add(chunk);
+  const capC = makeCap(chunk, lp.clone().negate()), cap = makeCap(m, lp);
+  rec.planes.push(lp.clone()); rec.wp.push(new THREE.Plane()); rec.caps.push(cap); m.material.needsUpdate = true;
+  m.updateWorldMatrix(true,false); cap.updateWorldMatrix(true,false);
+  const cpos = cap.getWorldPosition(new THREE.Vector3()), nW = new THREE.Vector3(0,0,1).applyQuaternion(cap.getWorldQuaternion(new THREE.Quaternion())).normalize();
+  const sc = chunk.scale.length()*0.577, rad = Math.max(0.01, (geo.type === 'SphereGeometry' ? geo.parameters.radius : geo.boundingSphere.radius*0.5)*sc);
+  cutChunks.push({mesh:chunk, v:nW.clone().multiplyScalar(1.1).addScaledVector(vel, 0.3).add(new THREE.Vector3(0,0.8,0)), w:new THREE.Vector3(Math.random()*12-6, Math.random()*12-6, Math.random()*12-6), floor:floorY, rad, t:10, rest:false, bounces:0, bleed:1.6, bt:0, s0:chunk.scale.clone()});
+  goreBurst(cpos, nW, {drops:24, power:3, floor:floorY});
+  spurts.push({t:1.8, age:0, floor:floorY, get:() => cap.getWorldPosition(new THREE.Vector3()), axis:() => new THREE.Vector3(0,0,1).applyQuaternion(cap.getWorldQuaternion(new THREE.Quaternion())).normalize()});
+  if (!mods['Mute']) { thud(500,2500,0.12,0.2,0.9); thud(120,600,0.1,0.3,0.5,0.05); }
+  return true;
+}
+function updateCuts(dt){
+  for (let i=cutRecs.length-1;i>=0;i--) {
+    const r = cutRecs[i]; r.m.updateWorldMatrix(true,false); r.planes.forEach((p,k) => r.wp[k].copy(p).applyMatrix4(r.m.matrixWorld));
+    if ((r.t -= dt) <= 0) { r.m.material.dispose(); r.m.material = r.orig; for (const c of r.caps) c.parent?.remove(c); delete r.m.userData.cutRec; cutRecs.splice(i,1); }
+  }
+  for (let i=cutChunks.length-1;i>=0;i--) {
+    const c = cutChunks[i], m = c.mesh; c.t -= dt;
+    if (c.t <= 0) { m.parent?.remove(m); m.material.dispose(); cutChunks.splice(i,1); continue; }
+    if (!c.rest) {
+      c.v.y -= 9.8*dt; m.position.addScaledVector(c.v, dt); m.rotation.x += c.w.x*dt; m.rotation.y += c.w.y*dt; m.rotation.z += c.w.z*dt;
+      if (m.position.y < c.floor+c.rad) { m.position.y = c.floor+c.rad; c.v.y = Math.abs(c.v.y)*0.25; c.v.x *= 0.6; c.v.z *= 0.6; c.w.multiplyScalar(0.5);
+        if (!mods['Mute'] && c.bounces < 2) thud(160,900,0.06,0.12,0.5); if (++c.bounces > 3 || c.v.length() < 0.5) { c.rest = true; c.w.set(0,0,0); } }
+    }
+    if (c.bleed > 0) { c.bleed -= dt; c.bt -= dt; if (c.bt <= 0) { c.bt = 0.06; const d = bloodDrops[dropI++ % bloodDrops.length], u = d.userData; u.life = 2; u.floor = c.floor; u.size = 0.8+Math.random()*0.6; u.col = BLOOD.red[0]; u.poolP = 0.1; d.material = matOf(u.col); d.visible = true; d.position.copy(m.position); u.v.set((Math.random()-0.5)*0.6, 0.2, (Math.random()-0.5)*0.6); } }
+    if (c.t < 1) m.scale.copy(c.s0).multiplyScalar(Math.max(0.01, c.t));
+    m.updateMatrixWorld(true); m.userData.planes.forEach((p,k) => m.userData.wp[k].copy(p).applyMatrix4(m.matrixWorld));
+  }
+}
+// ---- gashes: a graze that doesn't go all the way through. Half the time it opens an artery (spray, blood lands on both players), half the time it just trickles ----
+const wounds = [], stains = [];
+const gashMat = new THREE.MeshPhongMaterial({color:0x5a0309, shininess:100, emissive:0x1a0000});
+function stainNear(wpos, radius, count){
+  const targets = [...cutTargets(false), ...cutTargets(true).filter(t => t.ri >= 2)];
+  for (const T of targets) {
+    const m = T.m; if (!m.visible) continue; m.updateWorldMatrix(true,false);
+    const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+    const c = g.boundingSphere.center.clone().applyMatrix4(m.matrixWorld), s = m.matrixWorld.getMaxScaleOnAxis() || 1;
+    if (c.distanceTo(wpos) > radius + g.boundingSphere.radius*s) continue;
+    const pl = m.worldToLocal(wpos.clone());
+    for (let k=0;k<Math.min(count,4);k++) {
+      let d, pos;
+      if (g.type === 'SphereGeometry') { const R = g.parameters.radius; d = pl.clone().add(new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).multiplyScalar(R*1.6)).normalize(); pos = d.clone().multiplyScalar(R*1.02); }
+      else { const R = g.parameters.radiusTop, H = g.parameters.height; d = new THREE.Vector3(pl.x+Math.random()-0.5, 0, pl.z+Math.random()-0.5).normalize(); pos = new THREE.Vector3(d.x*R*1.04, THREE.MathUtils.clamp(pl.y+(Math.random()-0.5)*0.3, -H/2, H/2), d.z*R*1.04); }
+      const o = new THREE.Mesh(new THREE.SphereGeometry(1,6,5), matOf(0xa00c14)), z = (0.008+Math.random()*0.02)/s;
+      o.scale.set(z*1.4, z*1.4, z*0.3); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), d); o.position.copy(pos); o.userData.cap = true; m.add(o); stains.push({o, t:10});
+      if (stains.length > 90) { const e = stains.shift(); e.o.parent?.remove(e.o); }
+    }
+  }
+}
+function applyWound(m, lpos, ln, la, art, floorY){
+  m.updateWorldMatrix(true,false);
+  const s = m.matrixWorld.getMaxScaleOnAxis() || 1;
+  const zA = ln.clone().normalize(), xA = la.clone().addScaledVector(zA, -la.dot(zA)); if (xA.lengthSq() < 1e-4) xA.set(1,0,0).addScaledVector(zA, -zA.x); xA.normalize();
+  const slit = new THREE.Mesh(new THREE.SphereGeometry(1,8,6), gashMat), L = (0.035+Math.random()*0.025)/s;
+  slit.scale.set(L, 0.004/s, 0.0035/s); slit.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, zA.clone().cross(xA), zA)); slit.position.copy(lpos); slit.userData.cap = true; m.add(slit);
+  const w = {m, lpos:lpos.clone(), ln:ln.clone(), art, age:0, t:10, nd:0, slit, riv:null, floor:floorY};
+  if (!art) { w.riv = new THREE.Mesh(new THREE.SphereGeometry(1,6,5), matOf(0x8a0b12)); w.riv.userData.cap = true; w.riv.scale.set(0.0001,0.0001,0.0001); m.add(w.riv); }
+  wounds.push(w);
+  const wpos = m.localToWorld(lpos.clone()), wn = ln.clone().transformDirection(m.matrixWorld);
+  if (art) {
+    goreBurst(wpos, wn, {drops:70, power:5.5, mist:true, floor:floorY});
+    spurts.push({t:3, age:0, floor:floorY, get:() => m.localToWorld(lpos.clone()), axis:() => ln.clone().transformDirection(m.matrixWorld).add(new THREE.Vector3(0,0.3,0)).normalize()});
+    stainNear(wpos, 0.55, 10);
+    if (camera.getWorldPosition(new THREE.Vector3()).distanceTo(wpos) < 1.4) { goreView.userData.t = Math.max(goreView.userData.t, 0.6); goreView.children.forEach(c => c.position.y = c.userData.y0); }
+  } else goreBurst(wpos, wn, {drops:8, power:1.5, floor:floorY});
+  if (!mods['Mute']) thud(420,2200,0.1,0.18,0.9);
+}
+function updateWounds(dt){
+  for (let i=wounds.length-1;i>=0;i--) {
+    const w = wounds[i]; w.age += dt;
+    if ((w.t -= dt) <= 0) { w.slit.parent?.remove(w.slit); w.riv?.parent?.remove(w.riv); wounds.splice(i,1); continue; }
+    if (!w.m.parent) continue;
+    w.m.updateWorldMatrix(true,false);
+    if (!w.art && w.age < 6) {                                              // trickle: a rivulet runs down the surface and drips off
+      const s = w.m.matrixWorld.getMaxScaleOnAxis() || 1, inv = new THREE.Matrix4().copy(w.m.matrixWorld).invert(), gl = new THREE.Vector3(0,-1,0).transformDirection(inv), len = Math.min(1, w.age/3.5)*0.13/s;
+      w.riv.scale.set(0.004/s, Math.max(0.0001, len/2), 0.003/s); w.riv.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), gl); w.riv.position.copy(w.lpos).addScaledVector(gl, len/2);
+      if ((w.nd -= dt) <= 0) { w.nd = 0.14; const wp = w.m.localToWorld(w.lpos.clone().addScaledVector(gl, len)), d = bloodDrops[dropI++ % bloodDrops.length], u = d.userData;
+        u.life = 2; u.floor = w.floor; u.size = 0.8+Math.random()*0.5; u.col = BLOOD.red[0]; u.poolP = 0.3; d.material = matOf(u.col); d.visible = true; d.position.copy(wp); u.v.set((Math.random()-0.5)*0.2, -0.3, (Math.random()-0.5)*0.2); }
+    }
+  }
+  for (let i=stains.length-1;i>=0;i--) if ((stains[i].t -= dt) <= 0) { stains[i].o.parent?.remove(stains[i].o); stains.splice(i,1); }
+}
+// where an artery is likely to be hit: neck and wrists worst, toes / nails / tail basically never
+function artChance(T, wpos){
+  const hd = Math.min(...friendHands.map(h => h.getWorldPosition(new THREE.Vector3()).distanceTo(wpos)));
+  if (T.ri === 4 || T.ri === 5) return hd < 0.15 ? 0.85 : 0.6;                    // arms: wrists highest
+  if (T.ri === 2 || T.ri === 3) return (T.m.geometry.parameters?.radius || 0) < 0.03 ? 0.05 : 0.6;  // paws: heel / sole sit right above the wrist, toes and nails barely
+  if (T.ri === 0) { const p = T.root.worldToLocal(wpos.clone()); return p.z > 0.12 ? 0 : p.y > 0.1 ? 0.85 : p.y < -0.08 ? 0.5 : 0.15; }   // torso: neck high, lower belly mid, tail none
+  return 0.1;                                                                     // head
+}
+let kPrev = null, kCd = 0;
+function updateKnife(dt, usable){
+  kCd -= dt;
+  if (held !== 'Knife' || !usable || !friend.visible) { kPrev = null; return; }
+  const R = myGuns.Knife; R.updateWorldMatrix(true,false);
+  const a0 = R.localToWorld(new THREE.Vector3(0,0,-0.07)), a1 = R.localToWorld(new THREE.Vector3(0,0,-0.3)), mid = a0.clone().add(a1).multiplyScalar(0.5);
+  if (!kPrev) { kPrev = mid.clone(); return; }
+  const v = mid.clone().sub(kPrev).divideScalar(Math.max(dt,0.001)); kPrev.copy(mid);
+  const sp = v.length(); if (sp < 1.8 || sp > 30 || kCd > 0) return;
+  const axis = a1.clone().sub(a0), L = axis.length(); axis.divideScalar(L);
+  const vperp = v.clone().addScaledVector(axis, -v.dot(axis)); if (vperp.length() < 0.8) return;
+  const nW = axis.clone().cross(vperp).normalize(); let any = false;
+  const floorY = friendTorso.position.y-1.2, now = performance.now();
+  for (const T of cutTargets(false)) {
+    const m = T.m; if (!m.visible || (m.userData.cutT || 0) > now) continue;
+    m.updateWorldMatrix(true,false); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    const bs = m.geometry.boundingSphere, c = bs.center.clone().applyMatrix4(m.matrixWorld), r = bs.radius*m.matrixWorld.getMaxScaleOnAxis();
+    const q = a0.clone().addScaledVector(axis, THREE.MathUtils.clamp(c.clone().sub(a0).dot(axis), 0, L));
+    const dq = q.distanceTo(c); if (dq > r) continue;
+    const wp = new THREE.Plane().setFromNormalAndCoplanarPoint(nW, q), dp = Math.abs(wp.distanceToPoint(c));
+    if (dp <= r*0.55) {                                                       // the blade went right through: a clean slice
+      if (wp.distanceToPoint(T.root.getWorldPosition(new THREE.Vector3())) < 0) wp.negate();
+      const lp = wp.clone().applyMatrix4(new THREE.Matrix4().copy(m.matrixWorld).invert());
+      if (applyCut(m, lp, v, floorY)) { send({t:'cut', ri:T.ri, ci:T.ci, n:lp.normal.toArray(), c:lp.constant, v:v.toArray()}); m.userData.cutT = now+350; any = true; }
+    } else if ((m.userData.woundT || 0) < now) {                              // only grazed it: a gash. 50/50 it hits an artery or just trickles
+      const nrm = q.clone().sub(c).normalize(), surf = c.clone().addScaledVector(nrm, r), inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+      const wsurf = surf.clone(), lpos = surf.applyMatrix4(inv), ln = nrm.clone().transformDirection(inv), la = axis.clone().transformDirection(inv), art = Math.random() < artChance(T, wsurf);
+      applyWound(m, lpos, ln, la, art, floorY);
+      send({t:'wound', ri:T.ri, ci:T.ci, p:lpos.toArray(), n:ln.toArray(), a:la.toArray(), art});
+      m.userData.cutT = now+350; m.userData.woundT = now+1500; any = true;
+    }
+  }
+  if (any) kCd = 0.08;
 }
 // ---- punching: swing a fist fast into your friend ----
 let punchWait = 0;
